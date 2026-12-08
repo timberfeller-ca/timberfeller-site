@@ -36,6 +36,11 @@
     .tree-pin { background: #e8590c; color: #fff; border: 3px solid #fff; border-radius: 50%; font-weight: 800; font-size: 15px; display: grid; place-items: center; box-shadow: 0 1px 4px rgba(0,0,0,.6); }
     .leaflet-container { font: inherit; }
     [hidden] { display: none !important; }
+    .who { margin: 0 0 12px; }
+    .who p { margin: 0 0 6px; font-size: 16px; }
+    .who input { display: block; width: 100%; font: inherit; font-size: 16px; padding: 10px 12px; margin-bottom: 8px; border: 1px solid #b9c7bd; border-radius: 8px; }
+    .sent { margin: 8px 0 0; font-size: 16px; font-weight: 700; color: var(--green-dark); min-height: 1em; }
+    .sent.err { color: #b3261e; }
     .desk { margin-top: 14px; padding: 14px; background: var(--green-light); border-radius: var(--radius); font-size: 16px; }
     .desk p { margin: 0 0 8px; }
     .desk .copied { margin: 8px 0 0; color: var(--green-dark); font-weight: 700; }
@@ -69,9 +74,15 @@
 
   <div class="wrap panel">
     <ol class="pins" id="pins"></ol>
+    <div class="who" id="who" hidden>
+      <p>So Trevor can get back to you:</p>
+      <input id="who-name" type="text" placeholder="Your name" maxlength="60" autocomplete="name" aria-label="Your name">
+      <input id="who-contact" type="text" placeholder="Your phone number or email" maxlength="80" autocomplete="tel" aria-label="Your phone number or email">
+    </div>
     <a class="send" id="send" href="#" aria-disabled="true">Send to Timber</a>
+    <p class="sent" id="sent" role="status"></p>
     <div class="desk" id="desk" hidden>
-      <p><b>On a computer?</b> The button above may not open texting here. Copy this message and text it to <b id="desk-num"></b> from your phone, or email it to Trevor.</p>
+      <p><b>Trouble sending?</b> Copy this message and email it to trevor@timberfeller.ca, or text it to <b id="desk-num"></b> from your phone.</p>
       <textarea id="desk-msg" readonly aria-label="Message to send to Timber"></textarea>
       <div class="row">
         <button type="button" id="copy">Copy message</button>
@@ -115,7 +126,9 @@
     const layer = L.layerGroup().addTo(map);
 
     const $ = (id) => document.getElementById(id);
-    // A computer (no phone or tablet, no touch screen) may not handle the sms: link.
+    // A computer (no phone or tablet, no touch screen) has no texting app, so there
+    // the button sends the pins through Timber's Twilio script instead of an sms: link.
+    const SEND_URL = 'https://timber-website-5309-prod.twil.io/trees-send';
     const onComputer = !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1);
     $('desk-num').textContent = `${number.slice(0, 3)}-${number.slice(3, 6)}-${number.slice(6)}`;
     $('copy').addEventListener('click', copyMessage);
@@ -168,18 +181,53 @@
     /** Points the Send button at a text to Timber with the notes and the map link. */
     function updateSend() {
       const btn = $('send');
+      $('who').hidden = viewMode || !onComputer;
       if (viewMode || !pins.length) { btn.setAttribute('aria-disabled', 'true'); btn.href = '#'; $('desk').hidden = true; return; }
       const lines = pins.map((p, i) => `${i + 1}) ${p.note || 'tree'}`).join('\n');
       // The link sits mid-message: an iPhone splits a link at the start or end into its own text.
       const body = `Hi Trevor, here are the trees I'd like down${address ? ' at ' + address : ''}:\n${lines}\nMap: ${viewLink()} \nThanks, I'll wait to hear back.`;
-      btn.href = `sms:+1${number}?&body=${encodeURIComponent(body)}`;
+      btn.href = onComputer ? '#' : `sms:+1${number}?&body=${encodeURIComponent(body)}`;
       btn.setAttribute('aria-disabled', 'false');
       if (onComputer) {
         $('desk-msg').value = body;
         $('mail').href = `mailto:trevor@timberfeller.ca?subject=${encodeURIComponent('Trees to mark' + (address ? ': ' + address : ''))}&body=${encodeURIComponent(body)}`;
       }
-      $('desk').hidden = !onComputer;
     }
+
+    /** Shows the result of a computer send under the button. */
+    function sent(text, isErr) { $('sent').textContent = text; $('sent').classList.toggle('err', !!isErr); }
+
+    /**
+     * On a computer: sends the pins, notes, name and contact to Timber's Twilio
+     * script, which texts them to Trevor. Shows the copy box if it cannot send.
+     */
+    async function sendFromComputer(e) {
+      e.preventDefault();
+      if (!pins.length) return;
+      const name = $('who-name').value.trim();
+      const contact = $('who-contact').value.trim();
+      if (!name || !contact) { sent('Please add your name and a phone number or email first.', true); return; }
+      const btn = $('send');
+      btn.setAttribute('aria-disabled', 'true');
+      sent('Sending...');
+      const form = new URLSearchParams({
+        name, contact, address,
+        notes: pins.map((p, i) => `${i + 1}) ${p.note || 'tree'}`).join('\n'),
+        map: viewLink(),
+      });
+      try {
+        const r = await fetch(SEND_URL, { method: 'POST', body: form });
+        const j = await r.json().catch(() => ({}));
+        if (r.ok && j.ok) { sent('Sent! Trevor will be in touch soon.'); btn.textContent = 'Sent'; return; }
+        if (j.error === 'contact') { sent('Please check your phone number or email.', true); btn.setAttribute('aria-disabled', 'false'); return; }
+        throw new Error(j.error || r.status);
+      } catch (err) {
+        sent('Sorry, that did not go through. Please copy the message below and email or text it to Trevor.', true);
+        $('desk').hidden = false;
+        btn.setAttribute('aria-disabled', 'false');
+      }
+    }
+    if (onComputer) $('send').addEventListener('click', sendFromComputer);
 
     /** Copies the message to the clipboard, falling back to selecting it. */
     async function copyMessage() {
