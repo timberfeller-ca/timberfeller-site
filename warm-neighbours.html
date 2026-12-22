@@ -20,6 +20,12 @@
     .filters button[aria-pressed="true"] { background: var(--green-dark); color: #fff; }
     .piles { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; align-items: start; }
     .pile { border: 1px solid #cfdcd2; border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; }
+    .pile .walk { align-self: flex-start; font: inherit; font-size: 16px; background: none; border: 0; padding: 0; color: var(--green-dark); text-decoration: underline; cursor: pointer; }
+    .vid { border: 0; padding: 0; width: min(92vw, 420px); background: #000; border-radius: 12px; overflow: visible; }
+    .vid::backdrop { background: rgba(0, 0, 0, 0.75); }
+    .vid .frame { aspect-ratio: 9 / 16; max-height: 80vh; width: 100%; }
+    .vid iframe { width: 100%; height: 100%; border: 0; display: block; border-radius: 12px; }
+    .vid .x { position: absolute; top: -44px; right: 0; font: inherit; font-size: 16px; font-weight: 700; color: #fff; background: none; border: 0; cursor: pointer; padding: 8px; }
     .pile .photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .pile .photo { aspect-ratio: 4 / 3; overflow: hidden; background: var(--green-light); display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 15px; }
     .pile .body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
@@ -170,11 +176,16 @@
     </div>
   </footer>
 
+  <dialog class="vid" id="vid" aria-label="Walk-around video">
+    <button type="button" class="x" aria-label="Close video">Close &#10005;</button>
+    <div class="frame"></div>
+  </dialog>
+
   <script>
     /**
      * MOCKUP data. In the live page this list comes from the WN Inventory tab
      * (public columns only: pile #, town, province, face cords, species, length,
-     * diameter, split, tree when cut, moisture %, reading date, storage, photo 1).
+     * diameter, split, tree when cut, moisture %, reading date, storage, photo 1, walk-around video = a YouTube video ID, unlisted).
      * Street address, owner and contact are never included.
      */
     const PILES = [
@@ -225,6 +236,7 @@
               <dt>Moisture</dt><dd><span class="dry">${p.moisture}%</span> on ${p.read}</dd>
               <dt>Stored</dt><dd>${p.storage}</dd>
             </dl>
+            ${p.video ? `<button type="button" class="walk" data-video="${p.video}" aria-label="Walk-around video of pile #${p.id}">&#9654; Walk-around video</button>` : ''}
             <div class="acts">
               <a class="btn apply-sms" href="${applySms(p)}">Apply for this pile</a>
               <button type="button" class="btn desk-apply" data-id="${p.id}">Apply for this pile</button>
@@ -257,7 +269,20 @@
         piles.querySelector(`.aform[data-for="${b.dataset.id}"]`).classList.remove('on');
         piles.querySelector(`.qform[data-for="${b.dataset.id}"]`).classList.toggle('on');
       }));
+      piles.querySelectorAll('.walk').forEach((b) => b.addEventListener('click', () => openVideo(b.dataset.video)));
     }
+
+    const vid = document.getElementById('vid');
+    /** Plays a pile's walk-around video (a YouTube video ID) in a pop-up. */
+    function openVideo(id) {
+      vid.querySelector('.frame').innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0&playsinline=1" title="Walk-around video" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>`;
+      vid.showModal();
+    }
+    /** Closes the pop-up and stops the video. */
+    function closeVideo() { vid.close(); }
+    vid.addEventListener('close', () => { vid.querySelector('.frame').innerHTML = ''; });
+    vid.querySelector('.x').addEventListener('click', closeVideo);
+    vid.addEventListener('click', (e) => { if (e.target === vid) closeVideo(); });
 
     /** One filter button per town that has wood, plus "All". */
     const towns = ['All', ...new Set(PILES.map((p) => p.town + ', ' + p.prov))];
