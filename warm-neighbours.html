@@ -189,7 +189,7 @@
      * Street address, owner and contact are never included.
      */
     const PILES = [
-      { id: 'TEST', photo: 'img/wn/test-pile-1.jpg', town: 'Kemptville', prov: 'ON', cords: 1, species: 'Mostly ash', length: 16, diam: '4 to 6', split: 'No', tree: 'Standing dead', moisture: '21 to 25', read: '2026-12-20', storage: 'Open air' },
+      { id: 'TEST', photo: 'img/wn/test-pile-1.jpg', video: '9lb5jXo_K3c', town: 'Kemptville', prov: 'ON', cords: 1, species: 'Mostly ash', length: 16, diam: '4 to 6', split: 'No', tree: 'Standing dead', moisture: '21 to 25', read: '2026-12-20', storage: 'Open air' },
       { id: '1001', photo: 'img/wn/test-pile-2.jpg', town: 'Winchester', prov: 'ON', cords: 1.5, species: 'Ash and maple', length: 16, diam: '6 to 14', split: 'Partly', tree: 'Standing dead', moisture: '18', read: '2026-12-19', storage: 'Covered' },
       { id: '1002', photo: 'img/wn/test-pile-3.jpg', town: 'Kemptville', prov: 'ON', cords: 0.5, species: 'Pine', length: 16, diam: '8 to 20', split: 'No', tree: 'Live', moisture: '40', read: '2026-12-18', storage: 'Open air' },
     ];
@@ -273,7 +273,11 @@
     }
 
     const vid = document.getElementById('vid');
-    /** Plays a pile's walk-around video (a YouTube video ID) in a pop-up. */
+    /**
+     * Plays a pile's walk-around video (a YouTube video ID) in a pop-up.
+     * Dean's rule, 2026-12-22: every WN video has English subtitles burned into
+     * the video itself, in case hearing is part of someone's health issues.
+     */
     function openVideo(id) {
       vid.querySelector('.frame').innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0&playsinline=1" title="Walk-around video" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>`;
       vid.showModal();
