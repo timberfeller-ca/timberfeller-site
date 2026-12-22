@@ -18,9 +18,17 @@
     .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
     .filters button { font: inherit; font-size: 16px; padding: 8px 16px; border-radius: 999px; border: 2px solid var(--green-dark); background: #fff; color: var(--green-dark); cursor: pointer; }
     .filters button[aria-pressed="true"] { background: var(--green-dark); color: #fff; }
-    .piles { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
-    .pile { border: 1px solid #cfdcd2; border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; }
-    .pile .walk { align-self: flex-start; font: inherit; font-size: 16px; background: none; border: 0; padding: 0; color: var(--green-dark); text-decoration: underline; cursor: pointer; }
+    .piles { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); column-gap: 16px; row-gap: 0; }
+    /* Every card has the same 18 row slots and shares the row's grid (subgrid), so each field lines up across the cards in a row. */
+    .pile { border: 1px solid #cfdcd2; border-radius: var(--radius); overflow: hidden; display: grid; grid-row: span 18; grid-template-rows: subgrid; row-gap: 0; margin-bottom: 16px; align-content: start; }
+    .pile .body, .pile dl { display: contents; }
+    .pile .slot { padding: 8px 16px 0; }
+    .pile .slot:empty, .pile .kv:empty { padding: 0; }
+    .pile .slot.tag-row { padding-top: 14px; }
+    .pile .kv { display: grid; grid-template-columns: 84px 1fr; column-gap: 12px; padding: 2px 16px 0; font-size: 16px; }
+    .pile .kv.first { padding-top: 10px; }
+    .pile .slot.acts { padding: 12px 16px 16px; align-self: end; }
+    .pile .walk { font: inherit; font-size: 16px; background: none; border: 0; padding: 0; color: var(--green-dark); text-decoration: underline; cursor: pointer; }
     .vid { border: 0; padding: 0; width: min(92vw, 420px); background: #000; border-radius: 12px; overflow: visible; }
     .vid::backdrop { background: rgba(0, 0, 0, 0.75); }
     .vid .frame { aspect-ratio: 9 / 16; max-height: 80vh; width: 100%; }
@@ -35,25 +43,23 @@
     .pile .photo .dots button[aria-pressed="true"] { background: #fff; }
     @media (prefers-reduced-motion: reduce) { .pile .photo.multi img { transition: none; } }
     .pile .photo { aspect-ratio: 4 / 3; overflow: hidden; background: var(--green-light); display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 15px; }
-    .pile .body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
-    .pile .tag-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        .pile .tag-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .status { font-size: 14px; font-weight: 700; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
     .status.available { background: #dcefe1; color: #1d5b33; }
     .status.drying { background: #fff0c7; color: #6b4a00; }
     .status.reserved { background: #dde8f6; color: #1f4a7a; }
     .status.delivered { background: #e6e6e6; color: #444; }
     .pile .snote { margin: 0; font-size: 15px; color: var(--muted); }
-    .pile .near { margin: -4px 0 0; font-size: 15px; color: var(--muted); }
-    .pile .pnote { margin: 0; font-size: 15px; font-style: italic; }
-    .pile .meta { margin: 0; font-size: 14px; color: var(--muted); }
+    .pile .near { font-size: 15px; color: var(--muted); padding-top: 2px; }
+    .pile .pnote { font-size: 15px; font-style: italic; }
+    .pile .meta { font-size: 14px; color: var(--muted); }
     .pile.is-delivered { opacity: 0.7; }
     .pile.is-delivered .photo img { filter: grayscale(1); }
     .pile .pile-no { margin: 0; font-size: 14px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--green); }
     .pile h3 { margin: 0; font-size: 19px; color: var(--green-dark); }
-    .pile dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: 16px; }
-    .pile dt { color: var(--muted); }
+        .pile dt { color: var(--muted); }
     .pile dd { margin: 0; }
-    .pile .acts { margin-top: auto; display: flex; flex-direction: column; gap: 10px; padding-top: 4px; }
+    .pile .acts { display: flex; flex-direction: column; gap: 10px; }
     .pile .acts .btn { font-size: 17px; padding: 10px 18px; text-align: center; }
     .pile .ask-sms { font-size: 16px; color: var(--green-dark); text-align: center; }
     .dry { font-weight: 700; }
@@ -270,8 +276,12 @@
     function amountRow(p) {
       const given = statusOf(p) === 'delivered';
       const n = given ? p.cords : leftOf(p);
-      return `<dt>${given ? 'Given' : 'Left'}</dt><dd><strong>${n} face cord${n === 1 ? '' : 's'}</strong></dd>`;
+      return `<div class="kv first"><dt>${given ? 'Given' : 'Left'}</dt><dd><strong>${n} face cord${n === 1 ? '' : 's'}</strong></dd></div>`;
     }
+    /** One row slot on a card; left empty (no height) when there is nothing to show, so rows still line up. */
+    const slot = (cls, html) => `<div class="slot ${cls}">${html || ''}</div>`;
+    /** One label/value row in a card's details; empty when there is no value. */
+    const kv = (label, value) => (value ? `<div class="kv"><dt>${label}</dt><dd>${value}</dd></div>` : '<div class="kv"></div>');
 
     /** The short line under a pile's heading that explains its status (none for Available). */
     function statusNote(p) {
@@ -352,25 +362,25 @@
         <article class="pile is-${statusOf(p)}">
           ${photoBox(p)}
           <div class="body">
-            <div class="tag-row"><p class="pile-no">Pile #${p.id}</p><span class="status ${statusOf(p)}">${STATUS[statusOf(p)].label}</span></div>
-            ${p.video ? `<button type="button" class="walk" data-video="${p.video}" aria-label="Walk-around video of pile #${p.id}">&#9654; Walk-around video</button>` : ''}
-            <h3>${p.town}, ${p.prov}</h3>
-            ${p.near ? `<p class="near">${esc(p.near)}</p>` : ''}
-            ${statusNote(p)}
+            ${slot('tag-row', `<p class="pile-no">Pile #${p.id}</p><span class="status ${statusOf(p)}">${STATUS[statusOf(p)].label}</span>`)}
+            ${slot('', `<h3>${p.town}, ${p.prov}</h3>`)}
+            ${slot('near', p.near ? esc(p.near) : '')}
+            ${slot('', p.video ? `<button type="button" class="walk" data-video="${p.video}" aria-label="Walk-around video of pile #${p.id}">&#9654; Walk-around video</button>` : '')}
+            ${slot('', statusNote(p))}
             <dl>
               ${amountRow(p)}
-              <dt>Wood</dt><dd>${p.species}</dd>
-              <dt>Length</dt><dd>${p.length} in</dd>
-              <dt>Across</dt><dd>${p.diam} in</dd>
-              <dt>Split</dt><dd>${splitText(p)}</dd>
-              <dt>Tree</dt><dd>${p.tree}</dd>
-              <dt>Moisture</dt><dd><span class="dry">${p.moisture}%</span> on ${p.read}</dd>
-              <dt>Stored</dt><dd>${p.storage}</dd>
-              ${PICKUP[p.pickup] ? `<dt>Pickup</dt><dd>${PICKUP[p.pickup]}</dd>` : ''}
+              ${kv('Wood', p.species)}
+              ${kv('Length', `${p.length} in`)}
+              ${kv('Across', `${p.diam} in`)}
+              ${kv('Split', splitText(p))}
+              ${kv('Tree', p.tree)}
+              ${kv('Moisture', `<span class="dry">${p.moisture}%</span> on ${p.read}`)}
+              ${kv('Stored', p.storage)}
+              ${kv('Pickup', PICKUP[p.pickup])}
             </dl>
-            ${p.notes ? `<p class="pnote">${esc(p.notes)}</p>` : ''}
-            ${p.donor || p.added ? `<p class="meta">${p.donor ? `Donated by ${esc(p.donor)}` : ''}${p.donor && p.added ? ' · ' : ''}${p.added ? `Listed ${shortDate(p.added)}` : ''}</p>` : ''}
-            ${statusOf(p) === 'delivered' ? '' : `<div class="acts">
+            ${slot('pnote', p.notes ? esc(p.notes) : '')}
+            ${slot('meta', p.donor || p.added ? `${p.donor ? `Donated by ${esc(p.donor)}` : ''}${p.donor && p.added ? ' · ' : ''}${p.added ? `Listed ${shortDate(p.added)}` : ''}` : '')}
+            ${statusOf(p) === 'delivered' ? slot('', '') : `<div class="slot acts">
               ${['available', 'drying'].includes(statusOf(p)) ? `<a class="btn apply-sms" href="${applySms(p)}">${statusOf(p) === 'drying' ? 'Get in line for this pile' : 'Apply for this pile'}</a>
               <button type="button" class="btn desk-apply" data-id="${p.id}">${statusOf(p) === 'drying' ? 'Get in line for this pile' : 'Apply for this pile'}</button>` : ''}
               <a class="ask-sms" href="${smsFor(p)}">Ask a question about it</a>
