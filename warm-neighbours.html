@@ -225,6 +225,7 @@
         <article class="pile">
           <div class="photo">${p.photo ? `<img src="${p.photo}" alt="Firewood in pile #${p.id}" loading="lazy" width="800" height="600">` : 'Pile photo (wood only)'}</div>
           <div class="body">
+            ${p.video ? `<button type="button" class="walk" data-video="${p.video}" aria-label="Walk-around video of pile #${p.id}">&#9654; Walk-around video</button>` : ''}
             <p class="pile-no">Pile #${p.id}</p>
             <h3>${p.town}, ${p.prov} · ${p.cords} face cord${p.cords === 1 ? '' : 's'}</h3>
             <dl>
@@ -236,7 +237,6 @@
               <dt>Moisture</dt><dd><span class="dry">${p.moisture}%</span> on ${p.read}</dd>
               <dt>Stored</dt><dd>${p.storage}</dd>
             </dl>
-            ${p.video ? `<button type="button" class="walk" data-video="${p.video}" aria-label="Walk-around video of pile #${p.id}">&#9654; Walk-around video</button>` : ''}
             <div class="acts">
               <a class="btn apply-sms" href="${applySms(p)}">Apply for this pile</a>
               <button type="button" class="btn desk-apply" data-id="${p.id}">Apply for this pile</button>
