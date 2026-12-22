@@ -57,7 +57,8 @@
     .pile .acts .btn { font-size: 17px; padding: 10px 18px; text-align: center; }
     .pile .ask-sms { font-size: 16px; color: var(--green-dark); text-align: center; }
     .dry { font-weight: 700; }
-    .totals { margin: 16px 0 0; padding: 12px 16px; background: var(--green-light); border-radius: var(--radius); font-size: 17px; }
+    .totals { margin: 0 0 16px; padding: 12px 16px; background: var(--green-light); border-radius: var(--radius); font-size: 16px; display: flex; flex-wrap: wrap; gap: 8px 24px; }
+    .totals .t { display: flex; align-items: center; gap: 8px; }
     .impact { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; text-align: center; }
     .impact .num { font-size: 40px; font-weight: 800; color: var(--green-dark); line-height: 1.1; }
     .share { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -115,8 +116,8 @@
         <h2>Firewood available now</h2>
         <p class="fine">Updated weekly. Locations show the town (sometimes a rough area), never an address. Moisture is the last reading we took: firewood burns best at 20% or under.</p>
         <div class="filters" id="filters" role="group" aria-label="Filter by town"></div>
+        <div class="totals" id="totals" aria-live="polite"></div>
         <div class="piles" id="piles"></div>
-        <div class="totals" id="totals"></div>
       </div>
     </section>
 
@@ -375,9 +376,12 @@
             </form>
           </div>
         </article>`).join('');
-      const cordsIn = (st) => Math.round(list.filter((p) => statusOf(p) === st).reduce((s, p) => s + leftOf(p), 0) * 100) / 100;
-      const now = cordsIn('available'), drying = cordsIn('drying');
-      totals.textContent = `${now} face cord${now === 1 ? '' : 's'} available now` + (drying ? ` · ${drying} drying` : '') + (town === 'All' ? '' : ` in ${town}`);
+      // Counts per status for the chosen town: piles and face cords (left, or given for delivered piles).
+      totals.innerHTML = Object.keys(STATUS).map((st) => {
+        const ps = list.filter((p) => statusOf(p) === st);
+        const fc = Math.round(ps.reduce((s, p) => s + (st === 'delivered' ? p.cords : leftOf(p)), 0) * 100) / 100;
+        return `<span class="t"><span class="status ${st}">${STATUS[st].label}</span>${ps.length} pile${ps.length === 1 ? '' : 's'} · ${fc} face cord${fc === 1 ? '' : 's'}</span>`;
+      }).join('');
       piles.querySelectorAll('.desk-apply').forEach((b) => b.addEventListener('click', () => {
         piles.querySelector(`.qform[data-for="${b.dataset.id}"]`).classList.remove('on');
         piles.querySelector(`.aform[data-for="${b.dataset.id}"]`).classList.toggle('on');
