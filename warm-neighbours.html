@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Warm Neighbours by Timber | Free firewood help</title>
+  <meta name="description" content="Warm Neighbours by Timber: free firewood help this winter for seniors and neighbours who heat with wood. See the firewood available near you.">
+  <meta property="og:title" content="Warm Neighbours by Timber">
+  <meta property="og:description" content="Free firewood for neighbours who need it, from Warm Neighbours by Timber.">
+  <link rel="icon" href="img/timber-badge.png">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    /* Warm Neighbours page (task 635). MOCKUP: sample piles only. */
+    .mock { background: #fff4d6; border-bottom: 1px solid #f2d27a; }
+    .mock p { margin: 0; padding: 10px 0; font-size: 16px; }
+    .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+    .filters button { font: inherit; font-size: 16px; padding: 8px 16px; border-radius: 999px; border: 2px solid var(--green-dark); background: #fff; color: var(--green-dark); cursor: pointer; }
+    .filters button[aria-pressed="true"] { background: var(--green-dark); color: #fff; }
+    .piles { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; align-items: start; }
+    .pile { border: 1px solid #cfdcd2; border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; }
+    .pile .photo { aspect-ratio: 4 / 3; background: var(--green-light); display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 15px; }
+    .pile .body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+    .pile .pile-no { margin: 0; font-size: 14px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--green); }
+    .pile h3 { margin: 0; font-size: 19px; color: var(--green-dark); }
+    .pile dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: 16px; }
+    .pile dt { color: var(--muted); }
+    .pile dd { margin: 0; }
+    .pile .acts { margin-top: auto; display: flex; flex-direction: column; gap: 10px; padding-top: 4px; }
+    .pile .acts .btn { font-size: 17px; padding: 10px 18px; text-align: center; }
+    .pile .ask-sms { font-size: 16px; color: var(--green-dark); text-align: center; }
+    .dry { font-weight: 700; }
+    .totals { margin: 16px 0 0; padding: 12px 16px; background: var(--green-light); border-radius: var(--radius); font-size: 17px; }
+    .impact { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; text-align: center; }
+    .impact .num { font-size: 40px; font-weight: 800; color: var(--green-dark); line-height: 1.1; }
+    .share { display: flex; flex-wrap: wrap; gap: 8px; }
+    .share a, .share button { font: inherit; font-size: 16px; padding: 8px 14px; border-radius: 999px; border: 1px solid #cfdcd2; background: #fff; color: var(--green-dark); text-decoration: none; cursor: pointer; }
+    .qform, .aform { display: none; margin-top: 12px; gap: 8px; }
+    .qform label, .aform label { display: block; font-size: 15px; }
+    .aform .fine { margin: 0; }
+    .aform button, .qform button { font-family: inherit; font-weight: 700; cursor: pointer; }
+    .qform input, .qform textarea, .aform input, .aform textarea { width: 100%; font: inherit; font-size: 16px; padding: 8px; border: 1px solid #cfdcd2; border-radius: 8px; }
+    .pile .desk-apply { display: none; font: inherit; cursor: pointer; border: 0; }
+    .pile .desk-ask { display: none; font: inherit; font-size: 16px; background: none; border: 0; color: var(--green-dark); text-decoration: underline; cursor: pointer; padding: 0; text-align: center; }
+    @media (hover: hover) and (pointer: fine) { .pile .apply-sms, .pile .ask-sms { display: none; } .qform.on, .aform.on { display: grid; } .pile .desk-ask { display: inline-block; } .pile .desk-apply { display: block; } }
+    @media (max-width: 720px) { .steps { grid-template-columns: minmax(0, 1fr); } }
+  </style>
+</head>
+<body>
+  <div class="mock"><div class="wrap"><p><strong>TEST PAGE.</strong> The piles below are sample data, not real wood, and the forms don't send anything yet.</p></div></div>
+
+  <header class="site">
+    <div class="wrap">
+      <a href="/"><img src="img/timber-badge.png" alt="Timber logo"></a>
+      <div>
+        <div class="name">TIMBER</div>
+        <div class="tag">Tree felling · Madoc, Ottawa &amp; PEI</div>
+      </div>
+      <nav><a href="/">Home</a><span> · </span><a href="https://www.youtube.com/@timberfellerca" target="_blank" rel="noopener">YouTube</a><span> · </span><a href="https://www.instagram.com/timberfellerca" target="_blank" rel="noopener">Instagram</a></nav>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="wrap" style="grid-template-columns: minmax(0, 1fr);">
+      <div>
+        <h1>Warm Neighbours by Timber</h1>
+        <p>Almost every tree we take down leaves firewood behind, and we hate to see it go to waste when someone nearby needs it to stay warm. This winter, Warm Neighbours helps neighbours who heat with wood in two ways: we deliver firewood from our list, or we cut firewood from trees on your own land. It's free.</p>
+        <a class="btn" href="#wood">See the wood available</a>
+        <p style="margin-top:12px;"><a href="#own-land">Have trees on your own land? See below.</a></p>
+      </div>
+    </div>
+  </section>
+
+  <main>
+    <section>
+      <div class="wrap">
+        <h2>Firewood delivered: how it works</h2>
+        <div class="steps">
+          <div class="card"><h3>1. Find wood near you</h3><p>Look through the piles below and tap your town. Each pile shows the wood type, size, and how dry it is.</p></div>
+          <div class="card"><h3>2. Apply</h3><p>Tap "Apply for this pile" and tell us your town and how you heat your home. Questions first? Tap "Ask a question about it".</p></div>
+          <div class="card"><h3>3. We deliver it</h3><p>Timber brings the wood to your home. Because supply is limited, we can usually deliver one face cord at a time.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="wood" style="background: #fafcfa;">
+      <div class="wrap">
+        <h2>Firewood available now</h2>
+        <p class="fine">Updated weekly. Locations show the town only. Moisture is the last reading we took: firewood burns best at 20% or under.</p>
+        <div class="filters" id="filters" role="group" aria-label="Filter by town"></div>
+        <div class="piles" id="piles"></div>
+        <div class="totals" id="totals"></div>
+      </div>
+    </section>
+
+    <section id="own-land" style="background: var(--green-light);">
+      <div class="wrap">
+        <h2>Trees on your own land? We'll cut your firewood</h2>
+        <p>Heat with wood but can't safely cut it anymore? If you have standing dead ash, a tree that's already down, or other trees you'd like taken for firewood on your own property, Timber will turn them into firewood for you. The wood stays with you.</p>
+        <div class="steps">
+          <div class="card"><h3>1. A quick visit</h3><p>We come by to pick the trees with you and check the site. It can be the same day as the work.</p></div>
+          <div class="card"><h3>2. We fell and cut</h3><p>We fell the trees and cut them to stove length (16 inches unless you'd like different). Bigger rounds are split by hand; small ones go in the stove whole.</p></div>
+          <div class="card"><h3>3. We stack it</h3><p>We stack the wood near your house, where you want it, so you don't have to carry it. Each visit is about half a day.</p></div>
+        </div>
+        <p class="fine">Not included: hauling wood away, brush clean-up or stumps. Trees that need climbing, or are close to wires or buildings, are outside Warm Neighbours. We'll point you to someone who can help.</p>
+        <a class="btn" href="sms:+16132094148?&amp;body=Hi%2C%20I'd%20like%20Warm%20Neighbours%20to%20cut%20firewood%20on%20my%20land.%20Town%3A%20%20Trees%3A%20">Ask about cutting by text</a>
+        <p class="desktop-number">Text 613-209-4148</p>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <h2>Who it's for</h2>
+        <p>Warm Neighbours is for seniors and neighbours with health limits who heat with wood, fully or partly, in Timber's Ontario service areas. Your word is enough: no proof or paperwork. Family members can ask for a parent or relative. First come, first served, with priority to people who have no other help.</p>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <h2>Our winter so far</h2>
+        <div class="impact">
+          <div class="card"><div class="num">0</div><div>face cords delivered</div></div>
+          <div class="card"><div class="num">0</div><div>households helped</div></div>
+        </div>
+        <p class="fine">Totals only. We never share who received wood.</p>
+      </div>
+    </section>
+
+    <section style="background: var(--green-light);">
+      <div class="wrap">
+        <h2>Have wood to give?</h2>
+        <p>A downed tree or an old woodpile you'd like gone? Tell us what you have and we'll help get it to a neighbour who needs it. We check every offer before it goes on the list, and your name and address are never shown.</p>
+        <a class="btn" href="sms:+16132094148?&amp;body=Hi%2C%20I%20have%20wood%20to%20give%20to%20Warm%20Neighbours.%20Town%3A%20%20Wood%20type%3A%20%20Rough%20amount%3A%20">Offer wood by text</a>
+        <p class="desktop-number">Text 613-209-4148</p>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <h2>Share this page</h2>
+        <p>Know someone who could use firewood this winter? Share this with them, or in your local group.</p>
+        <div class="share">
+          <a href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Ftimberfeller.ca%2Fwarm-neighbours" target="_blank" rel="noopener">Facebook</a>
+          <a href="https://wa.me/?text=Free%20firewood%20for%20neighbours%20who%20need%20it%3A%20https%3A%2F%2Ftimberfeller.ca%2Fwarm-neighbours" target="_blank" rel="noopener">WhatsApp</a>
+          <a href="https://x.com/intent/post?url=https%3A%2F%2Ftimberfeller.ca%2Fwarm-neighbours&amp;text=Free%20firewood%20for%20neighbours%20who%20need%20it" target="_blank" rel="noopener">X</a>
+          <a href="mailto:?subject=Free%20firewood%20this%20winter&amp;body=Warm%20Neighbours%20by%20Timber%3A%20https%3A%2F%2Ftimberfeller.ca%2Fwarm-neighbours">Email</a>
+          <button type="button" id="copy">Copy link</button>
+          <button type="button" id="native" hidden>Share…</button>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <h2>Good to know</h2>
+        <ul>
+          <li>Warm Neighbours is run by Timber, a small tree-felling business. It's free, and nothing is asked in return.</li>
+          <li>It is not a charity, so we can't give tax receipts.</li>
+          <li>Questions? Text <a href="sms:+16132094148">613-209-4148</a> or email <a href="mailto:trevor@timberfeller.ca">trevor@timberfeller.ca</a>.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      © 2026 Timber · <a href="/">Home</a> · <a href="privacy.html">Privacy</a> · <a href="https://www.youtube.com/@timberfellerca" target="_blank" rel="noopener">YouTube</a> · <a href="https://www.instagram.com/timberfellerca" target="_blank" rel="noopener">Instagram</a>
+    </div>
+  </footer>
+
+  <script>
+    /**
+     * MOCKUP data. In the live page this list comes from the WN Inventory tab
+     * (public columns only: pile #, town, province, face cords, species, length,
+     * diameter, split, tree when cut, moisture %, reading date, storage, photo 1).
+     * Street address, owner and contact are never included.
+     */
+    const PILES = [
+      { id: 'TEST', town: 'Kemptville', prov: 'ON', cords: 1, species: 'Mostly ash', length: 16, diam: '4 to 6', split: 'No', tree: 'Standing dead', moisture: '21 to 25', read: '2026-12-20', storage: 'Open air' },
+      { id: '1001', town: 'Winchester', prov: 'ON', cords: 1.5, species: 'Ash and maple', length: 16, diam: '6 to 14', split: 'Partly', tree: 'Standing dead', moisture: '18', read: '2026-12-19', storage: 'Covered' },
+      { id: '1002', town: 'Kemptville', prov: 'ON', cords: 0.5, species: 'Pine', length: 16, diam: '8 to 20', split: 'No', tree: 'Live', moisture: '40', read: '2026-12-18', storage: 'Open air' },
+    ];
+
+    const piles = document.getElementById('piles');
+    const filters = document.getElementById('filters');
+    const totals = document.getElementById('totals');
+
+    /** Builds the text-message link to apply for one pile. */
+    function applySms(p) {
+      return 'sms:+16132094148?&body=' + encodeURIComponent('Hi, I would like to apply for Warm Neighbours pile #' + p.id + ' (' + p.town + '). Name: \nMy town: ');
+    }
+
+    /** Builds the text-message link for a question about one pile. */
+    function smsFor(p) {
+      return 'sms:+16132094148?&body=' + encodeURIComponent('Hi, I have a question about Warm Neighbours pile #' + p.id + ' (' + p.town + '): ');
+    }
+
+    /**
+     * Text for the Split field. Rounds 6 in or less across burn fine without
+     * splitting, so an unsplit pile that small says so.
+     */
+    function splitText(p) {
+      const widest = Math.max(...String(p.diam).match(/\d+(\.\d+)?/g).map(Number));
+      if (widest <= 6 && p.split === 'No') return 'Not needed (6 in or less across)';
+      return p.split;
+    }
+
+    /** Draws the pile cards and totals for the chosen town ("All" = every pile). */
+    function render(town) {
+      const list = town === 'All' ? PILES : PILES.filter((p) => p.town + ', ' + p.prov === town);
+      piles.innerHTML = list.map((p) => `
+        <article class="pile">
+          <div class="photo">Pile photo (wood only)</div>
+          <div class="body">
+            <p class="pile-no">Pile #${p.id}</p>
+            <h3>${p.town}, ${p.prov} · ${p.cords} face cord${p.cords === 1 ? '' : 's'}</h3>
+            <dl>
+              <dt>Wood</dt><dd>${p.species}</dd>
+              <dt>Length</dt><dd>${p.length} in</dd>
+              <dt>Across</dt><dd>${p.diam} in</dd>
+              <dt>Split</dt><dd>${splitText(p)}</dd>
+              <dt>Tree</dt><dd>${p.tree}</dd>
+              <dt>Moisture</dt><dd><span class="dry">${p.moisture}%</span> on ${p.read}</dd>
+              <dt>Stored</dt><dd>${p.storage}</dd>
+            </dl>
+            <div class="acts">
+              <a class="btn apply-sms" href="${applySms(p)}">Apply for this pile</a>
+              <button type="button" class="btn desk-apply" data-id="${p.id}">Apply for this pile</button>
+              <a class="ask-sms" href="${smsFor(p)}">Ask a question about it</a>
+              <button type="button" class="desk-ask" data-id="${p.id}">Ask a question about it</button>
+            </div>
+            <form class="aform" data-for="${p.id}" onsubmit="event.preventDefault(); alert('Mockup: this would send the application for pile #${p.id} to trevor@timberfeller.ca');">
+              <label>Your name <input name="name" autocomplete="name" required></label>
+              <label>Phone or email <input name="contact" required></label>
+              <label>Your town <input name="town" autocomplete="address-level2" required></label>
+              <label>Anything we should know? (optional) <textarea name="note" rows="2"></textarea></label>
+              <p class="fine">We deliver one face cord at a time. Once we confirm the wood is yours, we'll ask for your address.</p>
+              <button class="btn" type="submit" style="font-size:16px;padding:10px 18px;">Send application</button>
+            </form>
+            <form class="qform" data-for="${p.id}" onsubmit="event.preventDefault(); alert('Mockup: this would email trevor@timberfeller.ca');">
+              <label>Your name <input name="name" required></label>
+              <label>Phone or email <input name="contact" required></label>
+              <label>Your question <textarea name="q" rows="3" required></textarea></label>
+              <button class="btn" type="submit" style="font-size:16px;padding:10px 18px;">Send</button>
+            </form>
+          </div>
+        </article>`).join('');
+      const sum = list.reduce((s, p) => s + p.cords, 0);
+      totals.textContent = `${list.length} pile${list.length === 1 ? '' : 's'} · ${sum} face cord${sum === 1 ? '' : 's'} available` + (town === 'All' ? '' : ` in ${town}`);
+      piles.querySelectorAll('.desk-apply').forEach((b) => b.addEventListener('click', () => {
+        piles.querySelector(`.qform[data-for="${b.dataset.id}"]`).classList.remove('on');
+        piles.querySelector(`.aform[data-for="${b.dataset.id}"]`).classList.toggle('on');
+      }));
+      piles.querySelectorAll('.desk-ask').forEach((b) => b.addEventListener('click', () => {
+        piles.querySelector(`.aform[data-for="${b.dataset.id}"]`).classList.remove('on');
+        piles.querySelector(`.qform[data-for="${b.dataset.id}"]`).classList.toggle('on');
+      }));
+    }
+
+    /** One filter button per town that has wood, plus "All". */
+    const towns = ['All', ...new Set(PILES.map((p) => p.town + ', ' + p.prov))];
+    filters.innerHTML = towns.map((t, i) => `<button type="button" aria-pressed="${i === 0}">${t}</button>`).join('');
+    filters.addEventListener('click', (e) => {
+      if (e.target.tagName !== 'BUTTON') return;
+      filters.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b === e.target));
+      render(e.target.textContent);
+    });
+    render('All');
+
+    document.getElementById('copy').addEventListener('click', (e) => {
+      navigator.clipboard && navigator.clipboard.writeText('https://timberfeller.ca/warm-neighbours').then(() => { e.target.textContent = 'Copied'; });
+    });
+    if (navigator.share) {
+      const n = document.getElementById('native');
+      n.hidden = false;
+      n.addEventListener('click', () => navigator.share({ title: 'Warm Neighbours by Timber', text: 'Free firewood for neighbours who need it.', url: 'https://timberfeller.ca/warm-neighbours' }));
+    }
+  </script>
+</body>
+</html>
