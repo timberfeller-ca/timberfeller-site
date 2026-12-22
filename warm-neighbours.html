@@ -352,8 +352,8 @@
         <article class="pile is-${statusOf(p)}">
           ${photoBox(p)}
           <div class="body">
-            ${p.video ? `<button type="button" class="walk" data-video="${p.video}" aria-label="Walk-around video of pile #${p.id}">&#9654; Walk-around video</button>` : ''}
             <div class="tag-row"><p class="pile-no">Pile #${p.id}</p><span class="status ${statusOf(p)}">${STATUS[statusOf(p)].label}</span></div>
+            ${p.video ? `<button type="button" class="walk" data-video="${p.video}" aria-label="Walk-around video of pile #${p.id}">&#9654; Walk-around video</button>` : ''}
             <h3>${p.town}, ${p.prov}</h3>
             ${p.near ? `<p class="near">${esc(p.near)}</p>` : ''}
             ${statusNote(p)}
