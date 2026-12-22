@@ -18,7 +18,7 @@
     .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
     .filters button { font: inherit; font-size: 16px; padding: 8px 16px; border-radius: 999px; border: 2px solid var(--green-dark); background: #fff; color: var(--green-dark); cursor: pointer; }
     .filters button[aria-pressed="true"] { background: var(--green-dark); color: #fff; }
-    .piles { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; align-items: start; }
+    .piles { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
     .pile { border: 1px solid #cfdcd2; border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; }
     .pile .walk { align-self: flex-start; font: inherit; font-size: 16px; background: none; border: 0; padding: 0; color: var(--green-dark); text-decoration: underline; cursor: pointer; }
     .vid { border: 0; padding: 0; width: min(92vw, 420px); background: #000; border-radius: 12px; overflow: visible; }
@@ -63,14 +63,20 @@
     .impact .num { font-size: 40px; font-weight: 800; color: var(--green-dark); line-height: 1.1; }
     .share { display: flex; flex-wrap: wrap; gap: 8px; }
     .share a, .share button { font: inherit; font-size: 16px; padding: 8px 14px; border-radius: 999px; border: 1px solid #cfdcd2; background: #fff; color: var(--green-dark); text-decoration: none; cursor: pointer; }
-    .qform, .aform { display: none; margin-top: 12px; gap: 8px; }
+    .qform, .aform { display: grid; gap: 10px; }
+    .fdlg { border: 0; border-radius: var(--radius); padding: 20px; width: min(92vw, 460px); max-height: 90vh; overflow: auto; }
+    .fdlg::backdrop { background: rgba(0, 0, 0, 0.55); }
+    .fdlg .fhead { display: flex; justify-content: space-between; align-items: start; gap: 12px; margin-bottom: 12px; }
+    .fdlg h3 { margin: 0; font-size: 20px; }
+    .fdlg .fsub { margin: 4px 0 0; font-size: 15px; color: var(--muted); }
+    .fdlg .fx { white-space: nowrap; font: inherit; font-size: 16px; font-weight: 700; background: none; border: 0; cursor: pointer; padding: 4px; color: var(--green-dark); }
     .qform label, .aform label { display: block; font-size: 15px; }
     .aform .fine { margin: 0; }
     .aform button, .qform button { font-family: inherit; font-weight: 700; cursor: pointer; }
     .qform input, .qform textarea, .aform input, .aform textarea { width: 100%; font: inherit; font-size: 16px; padding: 8px; border: 1px solid #cfdcd2; border-radius: 8px; }
     .pile .desk-apply { display: none; font: inherit; cursor: pointer; border: 0; }
     .pile .desk-ask { display: none; font: inherit; font-size: 16px; background: none; border: 0; color: var(--green-dark); text-decoration: underline; cursor: pointer; padding: 0; text-align: center; }
-    @media (hover: hover) and (pointer: fine) { .pile .apply-sms, .pile .ask-sms { display: none; } .qform.on, .aform.on { display: grid; } .pile .desk-ask { display: inline-block; } .pile .desk-apply { display: block; } }
+    @media (hover: hover) and (pointer: fine) { .pile .apply-sms, .pile .ask-sms { display: none; } .pile .desk-ask { display: inline-block; } .pile .desk-apply { display: block; } }
     @media (max-width: 720px) { .steps { grid-template-columns: minmax(0, 1fr); } }
   </style>
 </head>
@@ -195,6 +201,14 @@
       © 2026 Timber · <a href="/">Home</a> · <a href="privacy.html">Privacy</a> · <a href="https://www.youtube.com/@timberfellerca" target="_blank" rel="noopener">YouTube</a> · <a href="https://www.instagram.com/timberfellerca" target="_blank" rel="noopener">Instagram</a>
     </div>
   </footer>
+
+  <dialog class="fdlg" id="fdlg" aria-labelledby="fdlg-title">
+    <div class="fhead">
+      <div><h3 id="fdlg-title"></h3><p class="fsub" id="fdlg-sub"></p></div>
+      <button type="button" class="fx" aria-label="Close">Close &#10005;</button>
+    </div>
+    <div id="fdlg-body"></div>
+  </dialog>
 
   <dialog class="vid" id="vid" aria-label="Walk-around video">
     <button type="button" class="x" aria-label="Close video">Close &#10005;</button>
@@ -362,20 +376,6 @@
               <a class="ask-sms" href="${smsFor(p)}">Ask a question about it</a>
               <button type="button" class="desk-ask" data-id="${p.id}">Ask a question about it</button>
             </div>`}
-            <form class="aform" data-for="${p.id}" onsubmit="event.preventDefault(); alert('Mockup: this would send the application for pile #${p.id} to trevor@timberfeller.ca');">
-              <label>Your name <input name="name" autocomplete="name" required></label>
-              <label>Phone or email <input name="contact" required></label>
-              <label>Your town <input name="town" autocomplete="address-level2" required></label>
-              <label>Anything we should know? (optional) <textarea name="note" rows="2"></textarea></label>
-              <p class="fine">We deliver one face cord at a time. Once we confirm the wood is yours, we'll ask for your address.</p>
-              <button class="btn" type="submit" style="font-size:16px;padding:10px 18px;">Send application</button>
-            </form>
-            <form class="qform" data-for="${p.id}" onsubmit="event.preventDefault(); alert('Mockup: this would email trevor@timberfeller.ca');">
-              <label>Your name <input name="name" required></label>
-              <label>Phone or email <input name="contact" required></label>
-              <label>Your question <textarea name="q" rows="3" required></textarea></label>
-              <button class="btn" type="submit" style="font-size:16px;padding:10px 18px;">Send</button>
-            </form>
           </div>
         </article>`).join('');
       // Counts per status for the chosen town: piles and face cords (left, or given for delivered piles).
@@ -384,17 +384,55 @@
         const fc = Math.round(ps.reduce((s, p) => s + (st === 'delivered' ? p.cords : leftOf(p)), 0) * 100) / 100;
         return `<span class="t"><span class="status ${st}">${STATUS[st].label}</span>${ps.length} pile${ps.length === 1 ? '' : 's'} · ${fc} face cord${fc === 1 ? '' : 's'}</span>`;
       }).join('');
-      piles.querySelectorAll('.desk-apply').forEach((b) => b.addEventListener('click', () => {
-        piles.querySelector(`.qform[data-for="${b.dataset.id}"]`).classList.remove('on');
-        piles.querySelector(`.aform[data-for="${b.dataset.id}"]`).classList.toggle('on');
-      }));
-      piles.querySelectorAll('.desk-ask').forEach((b) => b.addEventListener('click', () => {
-        piles.querySelector(`.aform[data-for="${b.dataset.id}"]`).classList.remove('on');
-        piles.querySelector(`.qform[data-for="${b.dataset.id}"]`).classList.toggle('on');
-      }));
+      piles.querySelectorAll('.desk-apply').forEach((b) => b.addEventListener('click', () => openForm('apply', b.dataset.id)));
+      piles.querySelectorAll('.desk-ask').forEach((b) => b.addEventListener('click', () => openForm('ask', b.dataset.id)));
       piles.querySelectorAll('.walk').forEach((b) => b.addEventListener('click', () => openVideo(b.dataset.video)));
       startRotation();
     }
+
+    const fdlg = document.getElementById('fdlg');
+    /**
+     * Opens the Apply or Ask form for a pile in a pop-up over the page (desktop),
+     * so the cards keep the same height. Phones use the text-message links instead.
+     * @param {'apply'|'ask'} kind which form to show
+     * @param {string} id the pile number
+     */
+    function openForm(kind, id) {
+      const p = PILES.find((x) => x.id === id);
+      const drying = statusOf(p) === 'drying';
+      document.getElementById('fdlg-title').textContent = kind === 'ask' ? `Ask about pile #${p.id}` : `${drying ? 'Get in line for' : 'Apply for'} pile #${p.id}`;
+      document.getElementById('fdlg-sub').textContent = `${p.town}, ${p.prov} · ${leftOf(p)} face cord${leftOf(p) === 1 ? '' : 's'} left · ${p.species}`;
+      document.getElementById('fdlg-body').innerHTML = kind === 'ask' ? `
+        <form class="qform" onsubmit="event.preventDefault(); alert('Mockup: this would email trevor@timberfeller.ca'); this.reset(); fdlg.close();">
+          <label>Your name <input name="name" autocomplete="name" required></label>
+          <label>Phone or email <input name="contact" required></label>
+          <label>Your question <textarea name="q" rows="3" required></textarea></label>
+          <button class="btn" type="submit" style="font-size:16px;padding:10px 18px;">Send</button>
+        </form>` : `
+        <form class="aform" onsubmit="event.preventDefault(); alert('Mockup: this would send the application for pile #${p.id} to trevor@timberfeller.ca'); this.reset(); fdlg.close();">
+          <label>Your name <input name="name" autocomplete="name" required></label>
+          <label>Phone or email <input name="contact" required></label>
+          <label>Your town <input name="town" autocomplete="address-level2" required></label>
+          <label>Anything we should know? (optional) <textarea name="note" rows="2"></textarea></label>
+          <p class="fine">We deliver one face cord at a time. Once we confirm the wood is yours, we'll ask for your address.</p>
+          <button class="btn" type="submit" style="font-size:16px;padding:10px 18px;">${drying ? 'Get in line' : 'Send application'}</button>
+        </form>`;
+      fdlg.showModal();
+      fdlg.querySelector('input').focus();
+    }
+    /** Closes the form pop-up, asking first if anything has been typed so it isn't lost by accident. */
+    function closeForm() {
+      const typed = [...fdlg.querySelectorAll('input, textarea')].some((el) => el.value.trim());
+      if (typed && !confirm('Close the form? What you typed will be lost.')) return;
+      fdlg.close();
+    }
+    fdlg.querySelector('.fx').addEventListener('click', closeForm);
+    fdlg.addEventListener('cancel', (e) => { e.preventDefault(); closeForm(); });
+    fdlg.addEventListener('click', (e) => {
+      if (e.target !== fdlg) return;
+      const r = fdlg.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) closeForm();
+    });
 
     const vid = document.getElementById('vid');
     /**
