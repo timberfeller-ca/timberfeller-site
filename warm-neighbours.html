@@ -252,10 +252,11 @@
     /** Escapes text for HTML. */
     const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const PICKUP = { delivers: 'Timber delivers', escorts: 'Timber meets you there', owner: "We'll connect you with the owner" };
-    /** The card heading: town and face cords left (delivered piles show what was given). */
-    function heading(p) {
-      const n = statusOf(p) === 'delivered' ? p.cords : leftOf(p);
-      return `${p.town}, ${p.prov} · ${n} face cord${n === 1 ? '' : 's'}${statusOf(p) === 'delivered' ? '' : ' left'}`;
+    /** The amount row at the top of the details: face cords left (delivered piles: what was given). */
+    function amountRow(p) {
+      const given = statusOf(p) === 'delivered';
+      const n = given ? p.cords : leftOf(p);
+      return `<dt>${given ? 'Given' : 'Left'}</dt><dd><strong>${n} face cord${n === 1 ? '' : 's'}</strong></dd>`;
     }
 
     /** The short line under a pile's heading that explains its status (none for Available). */
@@ -339,10 +340,11 @@
           <div class="body">
             ${p.video ? `<button type="button" class="walk" data-video="${p.video}" aria-label="Walk-around video of pile #${p.id}">&#9654; Walk-around video</button>` : ''}
             <div class="tag-row"><p class="pile-no">Pile #${p.id}</p><span class="status ${statusOf(p)}">${STATUS[statusOf(p)].label}</span></div>
-            <h3>${heading(p)}</h3>
+            <h3>${p.town}, ${p.prov}</h3>
             ${p.near ? `<p class="near">${esc(p.near)}</p>` : ''}
             ${statusNote(p)}
             <dl>
+              ${amountRow(p)}
               <dt>Wood</dt><dd>${p.species}</dd>
               <dt>Length</dt><dd>${p.length} in</dd>
               <dt>Across</dt><dd>${p.diam} in</dd>
