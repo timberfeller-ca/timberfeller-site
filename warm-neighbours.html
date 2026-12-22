@@ -70,6 +70,10 @@
     .share { display: flex; flex-wrap: wrap; gap: 8px; }
     .share a, .share button { font: inherit; font-size: 16px; padding: 8px 14px; border-radius: 999px; border: 1px solid #cfdcd2; background: #fff; color: var(--green-dark); text-decoration: none; cursor: pointer; }
     .qform, .aform { display: grid; gap: 10px; }
+    .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+    .ferr { margin: 0; color: #a12a1a; font-size: 15px; }
+    .fdone { display: grid; gap: 10px; font-size: 17px; }
+    .fdone p { margin: 0; }
     .fdlg { border: 0; border-radius: var(--radius); padding: 20px; width: min(92vw, 460px); max-height: 90vh; overflow: auto; }
     .fdlg::backdrop { background: rgba(0, 0, 0, 0.55); }
     .fdlg .fhead { display: flex; justify-content: space-between; align-items: start; gap: 12px; margin-bottom: 12px; }
@@ -87,7 +91,7 @@
   </style>
 </head>
 <body>
-  <div class="mock"><div class="wrap"><p><strong>TEST PAGE.</strong> The piles below are sample data, not real wood, and the forms don't send anything yet.</p></div></div>
+  <div class="mock"><div class="wrap"><p><strong>TEST PAGE.</strong> The piles below are sample data, not real wood. The forms on a computer now send a real email to Timber, so please only use them for testing.</p></div></div>
 
   <header class="site">
     <div class="wrap">
@@ -413,26 +417,74 @@
       document.getElementById('fdlg-title').textContent = kind === 'ask' ? `Ask about pile #${p.id}` : `${drying ? 'Get in line for' : 'Apply for'} pile #${p.id}`;
       document.getElementById('fdlg-sub').textContent = `${p.town}, ${p.prov} · ${leftOf(p)} face cord${leftOf(p) === 1 ? '' : 's'} left · ${p.species}`;
       document.getElementById('fdlg-body').innerHTML = kind === 'ask' ? `
-        <form class="qform" onsubmit="event.preventDefault(); alert('Mockup: this would email trevor@timberfeller.ca'); this.reset(); fdlg.close();">
+        <form class="qform" data-kind="ask" data-id="${p.id}">
           <label>Your name <input name="name" autocomplete="name" required></label>
           <label>Phone or email <input name="contact" required></label>
           <label>Your question <textarea name="q" rows="3" required></textarea></label>
+          <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <p class="ferr" role="alert" hidden></p>
           <button class="btn" type="submit" style="font-size:16px;padding:10px 18px;">Send</button>
         </form>` : `
-        <form class="aform" onsubmit="event.preventDefault(); alert('Mockup: this would send the application for pile #${p.id} to trevor@timberfeller.ca'); this.reset(); fdlg.close();">
+        <form class="aform" data-kind="${drying ? 'line' : 'apply'}" data-id="${p.id}">
           <label>Your name <input name="name" autocomplete="name" required></label>
           <label>Phone or email <input name="contact" required></label>
           <label>Your town <input name="town" autocomplete="address-level2" required></label>
           <label>Anything we should know? (optional) <textarea name="note" rows="2"></textarea></label>
           <p class="fine">We deliver one face cord at a time. Once we confirm the wood is yours, we'll ask for your address.</p>
+          <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <p class="ferr" role="alert" hidden></p>
           <button class="btn" type="submit" style="font-size:16px;padding:10px 18px;">${drying ? 'Get in line' : 'Send application'}</button>
         </form>`;
+      fdlg.querySelector('form').addEventListener('submit', sendForm);
       fdlg.showModal();
       fdlg.querySelector('input').focus();
     }
+    /**
+     * Web3Forms access key (free plan). It is meant to sit in the page: it only lets a form
+     * email trevor@timberfeller.ca, nothing else. Empty = forms show a test message and send nothing.
+     */
+    const FORM_KEY = 'c58bb954-f08e-42ae-99f2-c60cac748ccf';
+    let sending = false;
+    /**
+     * Sends an Apply / Get in line / Ask form to trevor@timberfeller.ca through Web3Forms,
+     * then shows a thank-you, or an error with the text-message fallback.
+     */
+    async function sendForm(e) {
+      e.preventDefault();
+      const f = e.target; const d = Object.fromEntries(new FormData(f));
+      const p = PILES.find((x) => x.id === f.dataset.id);
+      const what = { apply: 'Application', line: 'Get in line', ask: 'Question' }[f.dataset.kind];
+      if (!FORM_KEY) { alert(`Test page: this would send your ${what.toLowerCase()} for pile #${p.id} to Timber.`); f.reset(); fdlg.close(); return; }
+      const btn = f.querySelector('button[type=submit]'); const err = f.querySelector('.ferr');
+      const label = btn.textContent; btn.disabled = true; btn.textContent = 'Sending…'; err.hidden = true; sending = true;
+      const body = {
+        access_key: FORM_KEY,
+        subject: `WN ${what}: pile #${p.id} (${p.town}) from ${d.name}`,
+        from_name: 'Warm Neighbours website',
+        botcheck: d.botcheck ? true : '',
+        Type: what, Pile: `#${p.id}, ${p.town}, ${p.prov}, ${leftOf(p)} face cords left, ${p.species}`,
+        Name: d.name, 'Phone or email': d.contact,
+      };
+      if (d.town) body['Their town'] = d.town;
+      if (d.note) body['Anything we should know'] = d.note;
+      if (d.q) body.Question = d.q;
+      if (/^\S+@\S+\.\S+$/.test(d.contact.trim())) body.replyto = d.contact.trim();
+      try {
+        const r = await fetch('https://api.web3forms.com/submit', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body) });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || !j.success) throw new Error(j.message || r.status);
+        sending = false;
+        document.getElementById('fdlg-body').innerHTML = `<div class="fdone"><p><strong>Thanks, ${esc(d.name.split(' ')[0])}. We got it.</strong></p><p>${f.dataset.kind === 'ask' ? 'Trevor will answer your question' : `Trevor will be in touch about pile #${esc(p.id)}`} within a day or two, by ${/@/.test(d.contact) ? 'email' : 'text or phone'}.</p><button type="button" class="btn" style="font-size:16px;padding:10px 18px;">Close</button></div>`;
+        fdlg.querySelector('.fdone .btn').addEventListener('click', () => fdlg.close());
+      } catch (x) {
+        sending = false; btn.disabled = false; btn.textContent = label;
+        err.textContent = "Sorry, that didn't go through. Please try again, or text (613) 209-4148."; err.hidden = false;
+      }
+    }
     /** Closes the form pop-up, asking first if anything has been typed so it isn't lost by accident. */
     function closeForm() {
-      const typed = [...fdlg.querySelectorAll('input, textarea')].some((el) => el.value.trim());
+      if (sending) return;
+      const typed = [...fdlg.querySelectorAll('input:not(.hp), textarea')].some((el) => el.value.trim());
       if (typed && !confirm('Close the form? What you typed will be lost.')) return;
       fdlg.close();
     }
