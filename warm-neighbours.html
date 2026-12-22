@@ -27,6 +27,13 @@
     .vid iframe { width: 100%; height: 100%; border: 0; display: block; border-radius: 12px; }
     .vid .x { position: absolute; top: -44px; right: 0; font: inherit; font-size: 16px; font-weight: 700; color: #fff; background: none; border: 0; cursor: pointer; padding: 8px; }
     .pile .photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .pile .photo { position: relative; }
+    .pile .photo.multi img { position: absolute; inset: 0; opacity: 0; transition: opacity 0.8s ease; }
+    .pile .photo.multi img.on { opacity: 1; }
+    .pile .photo .dots { position: absolute; bottom: 8px; left: 0; right: 0; display: flex; justify-content: center; gap: 6px; }
+    .pile .photo .dots button { width: 12px; height: 12px; padding: 0; border-radius: 50%; border: 2px solid #fff; background: rgba(0, 0, 0, 0.35); cursor: pointer; }
+    .pile .photo .dots button[aria-pressed="true"] { background: #fff; }
+    @media (prefers-reduced-motion: reduce) { .pile .photo.multi img { transition: none; } }
     .pile .photo { aspect-ratio: 4 / 3; overflow: hidden; background: var(--green-light); display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 15px; }
     .pile .body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
     .pile .pile-no { margin: 0; font-size: 14px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--green); }
@@ -185,11 +192,11 @@
     /**
      * MOCKUP data. In the live page this list comes from the WN Inventory tab
      * (public columns only: pile #, town, province, face cords, species, length,
-     * diameter, split, tree when cut, moisture %, reading date, storage, photo 1, walk-around video = a YouTube video ID, unlisted).
+     * diameter, split, tree when cut, moisture %, reading date, storage, photo 1 (or photos: a list, rotated), walk-around video = a YouTube video ID, unlisted).
      * Street address, owner and contact are never included.
      */
     const PILES = [
-      { id: 'TEST', photo: 'img/wn/test-pile-1.jpg', video: '9lb5jXo_K3c', town: 'Kemptville', prov: 'ON', cords: 1, species: 'Mostly ash', length: 16, diam: '4 to 6', split: 'No', tree: 'Standing dead', moisture: '21 to 25', read: '2026-12-20', storage: 'Open air' },
+      { id: 'TEST', photos: ['img/wn/test-pile-1.jpg', 'img/wn/test-pile-2.jpg', 'img/wn/test-pile-3.jpg'], video: '9lb5jXo_K3c', town: 'Kemptville', prov: 'ON', cords: 1, species: 'Mostly ash', length: 16, diam: '4 to 6', split: 'No', tree: 'Standing dead', moisture: '21 to 25', read: '2026-12-20', storage: 'Open air' },
       { id: '1001', photo: 'img/wn/test-pile-2.jpg', town: 'Winchester', prov: 'ON', cords: 1.5, species: 'Ash and maple', length: 16, diam: '6 to 14', split: 'Partly', tree: 'Standing dead', moisture: '18', read: '2026-12-19', storage: 'Covered' },
       { id: '1002', photo: 'img/wn/test-pile-3.jpg', town: 'Kemptville', prov: 'ON', cords: 0.5, species: 'Pine', length: 16, diam: '8 to 20', split: 'No', tree: 'Live', moisture: '40', read: '2026-12-18', storage: 'Open air' },
     ];
@@ -219,11 +226,50 @@
     }
 
     /** Draws the pile cards and totals for the chosen town ("All" = every pile). */
+    /**
+     * Builds a pile's photo box. One photo shows as is; two or more (p.photos)
+     * fade from one to the next every 4 seconds, with dots to pick one.
+     */
+    function photoBox(p) {
+      const list = p.photos || (p.photo ? [p.photo] : []);
+      if (!list.length) return '<div class="photo">Pile photo (wood only)</div>';
+      if (list.length === 1) return `<div class="photo"><img src="${list[0]}" alt="Firewood in pile #${p.id}" loading="lazy" width="800" height="600"></div>`;
+      const imgs = list.map((src, i) => `<img src="${src}" class="${i === 0 ? 'on' : ''}" alt="Firewood in pile #${p.id}, photo ${i + 1} of ${list.length}" loading="lazy" width="800" height="600">`).join('');
+      const dots = list.map((_, i) => `<button type="button" aria-label="Photo ${i + 1} of ${list.length}" aria-pressed="${i === 0}" data-i="${i}"></button>`).join('');
+      return `<div class="photo multi">${imgs}<div class="dots">${dots}</div></div>`;
+    }
+
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let spin;
+    /** Shows photo i in a multi-photo box. */
+    function showPhoto(box, i) {
+      box.querySelectorAll('img').forEach((im, k) => im.classList.toggle('on', k === i));
+      box.querySelectorAll('.dots button').forEach((d, k) => d.setAttribute('aria-pressed', k === i));
+      box.dataset.i = i;
+    }
+    /** Starts the 4-second rotation for every multi-photo pile (not when the visitor asks for less motion, and paused while the pointer is on a photo). */
+    function startRotation() {
+      clearInterval(spin);
+      piles.querySelectorAll('.photo.multi').forEach((box) => {
+        box.querySelectorAll('.dots button').forEach((d) => d.addEventListener('click', () => showPhoto(box, +d.dataset.i)));
+        box.addEventListener('mouseenter', () => { box.dataset.hold = '1'; });
+        box.addEventListener('mouseleave', () => { delete box.dataset.hold; });
+      });
+      if (calm) return;
+      spin = setInterval(() => {
+        piles.querySelectorAll('.photo.multi').forEach((box) => {
+          if (box.dataset.hold) return;
+          const n = box.querySelectorAll('img').length;
+          showPhoto(box, ((+box.dataset.i || 0) + 1) % n);
+        });
+      }, 4000);
+    }
+
     function render(town) {
       const list = town === 'All' ? PILES : PILES.filter((p) => p.town + ', ' + p.prov === town);
       piles.innerHTML = list.map((p) => `
         <article class="pile">
-          <div class="photo">${p.photo ? `<img src="${p.photo}" alt="Firewood in pile #${p.id}" loading="lazy" width="800" height="600">` : 'Pile photo (wood only)'}</div>
+          ${photoBox(p)}
           <div class="body">
             ${p.video ? `<button type="button" class="walk" data-video="${p.video}" aria-label="Walk-around video of pile #${p.id}">&#9654; Walk-around video</button>` : ''}
             <p class="pile-no">Pile #${p.id}</p>
@@ -270,6 +316,7 @@
         piles.querySelector(`.qform[data-for="${b.dataset.id}"]`).classList.toggle('on');
       }));
       piles.querySelectorAll('.walk').forEach((b) => b.addEventListener('click', () => openVideo(b.dataset.video)));
+      startRotation();
     }
 
     const vid = document.getElementById('vid');
