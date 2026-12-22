@@ -76,6 +76,7 @@
     .qform, .aform { display: grid; gap: 10px; }
     .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
     .ferr { margin: 0; color: #a12a1a; font-size: 15px; }
+    .fdlg .hint { display: block; font-size: 14px; color: var(--muted); margin-top: 2px; }
     .fdone { display: grid; gap: 10px; font-size: 17px; }
     .fdone p { margin: 0; }
     .fdlg { border: 0; border-radius: var(--radius); padding: 20px; width: min(92vw, 460px); max-height: 90vh; overflow: auto; }
@@ -425,7 +426,7 @@
       document.getElementById('fdlg-body').innerHTML = kind === 'ask' ? `
         <form class="qform" data-kind="ask" data-id="${p.id}">
           <label>Your name <input name="name" autocomplete="name" required></label>
-          <label>Phone or email <input name="contact" required></label>
+          <label>Mobile phone or email <input name="contact" autocomplete="tel" required><span class="hint">We reply by text. No mobile? Give an email instead.</span></label>
           <label>Your question <textarea name="q" rows="3" required></textarea></label>
           <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
           <p class="ferr" role="alert" hidden></p>
@@ -433,7 +434,7 @@
         </form>` : `
         <form class="aform" data-kind="${drying ? 'line' : 'apply'}" data-id="${p.id}">
           <label>Your name <input name="name" autocomplete="name" required></label>
-          <label>Phone or email <input name="contact" required></label>
+          <label>Mobile phone or email <input name="contact" autocomplete="tel" required><span class="hint">We reply by text. No mobile? Give an email instead.</span></label>
           <label>Your town <input name="town" autocomplete="address-level2" required></label>
           <label>Anything we should know? (optional) <textarea name="note" rows="2"></textarea></label>
           <p class="fine">We deliver one face cord at a time. Once we confirm the wood is yours, we'll ask for your address.</p>
@@ -462,6 +463,11 @@
       const what = { apply: 'Application', line: 'Get in line', ask: 'Question' }[f.dataset.kind];
       if (!FORM_KEY) { alert(`Test page: this would send your ${what.toLowerCase()} for pile #${p.id} to Timber.`); f.reset(); fdlg.close(); return; }
       const btn = f.querySelector('button[type=submit]'); const err = f.querySelector('.ferr');
+      const c = (d.contact || '').trim(); const dg = c.replace(/\D/g, '');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c) && !(dg.length === 10 || (dg.length === 11 && dg[0] === '1'))) {
+        err.textContent = 'Please enter a mobile number (10 digits) so we can text you, or an email address.'; err.hidden = false;
+        f.querySelector('[name=contact]').focus(); return;
+      }
       const label = btn.textContent; btn.disabled = true; btn.textContent = 'Sending…'; err.hidden = true; sending = true;
       const body = {
         access_key: FORM_KEY,
@@ -469,7 +475,7 @@
         from_name: 'Warm Neighbours website',
         botcheck: d.botcheck ? true : '',
         Type: what, Pile: `#${p.id}, ${p.town}, ${p.prov}, ${leftOf(p)} face cords left, ${p.species}`,
-        Name: d.name, 'Phone or email': d.contact,
+        Name: d.name, 'Mobile phone or email': d.contact,
       };
       if (d.town) body['Their town'] = d.town;
       if (d.note) body['Anything we should know'] = d.note;
@@ -486,7 +492,7 @@
         if (!texted && !mailed) throw new Error('both failed');
         sending = false;
         if (f.dataset.kind === 'apply') { markReserved(p.id); resort(); render(curTown); }
-        document.getElementById('fdlg-body').innerHTML = `<div class="fdone"><p><strong>Thanks, ${esc(d.name.split(' ')[0])}. We got it.</strong></p><p>${f.dataset.kind === 'ask' ? 'Trevor will answer your question' : `Trevor will be in touch about pile #${esc(p.id)}`} within a day or two, by ${/@/.test(d.contact) ? 'email' : 'text or phone'}.</p><button type="button" class="btn" style="font-size:16px;padding:10px 18px;">Close</button></div>`;
+        document.getElementById('fdlg-body').innerHTML = `<div class="fdone"><p><strong>Thanks, ${esc(d.name.split(' ')[0])}. We got it.</strong></p><p>${f.dataset.kind === 'ask' ? 'Trevor will answer your question' : `Trevor will be in touch about pile #${esc(p.id)}`} within a day or two, by ${/@/.test(d.contact) ? 'email' : 'text'}.</p><button type="button" class="btn" style="font-size:16px;padding:10px 18px;">Close</button></div>`;
         fdlg.querySelector('.fdone .btn').addEventListener('click', () => fdlg.close());
       } catch (x) {
         sending = false; btn.disabled = false; btn.textContent = label;
