@@ -43,6 +43,9 @@
     .status.reserved { background: #dde8f6; color: #1f4a7a; }
     .status.delivered { background: #e6e6e6; color: #444; }
     .pile .snote { margin: 0; font-size: 15px; color: var(--muted); }
+    .pile .near { margin: -4px 0 0; font-size: 15px; color: var(--muted); }
+    .pile .pnote { margin: 0; font-size: 15px; font-style: italic; }
+    .pile .meta { margin: 0; font-size: 14px; color: var(--muted); }
     .pile.is-delivered { opacity: 0.7; }
     .pile.is-delivered .photo img { filter: grayscale(1); }
     .pile .pile-no { margin: 0; font-size: 14px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--green); }
@@ -110,7 +113,7 @@
     <section id="wood" style="background: #fafcfa;">
       <div class="wrap">
         <h2>Firewood available now</h2>
-        <p class="fine">Updated weekly. Locations show the town only. Moisture is the last reading we took: firewood burns best at 20% or under.</p>
+        <p class="fine">Updated weekly. Locations show the town (sometimes a rough area), never an address. Moisture is the last reading we took: firewood burns best at 20% or under.</p>
         <div class="filters" id="filters" role="group" aria-label="Filter by town"></div>
         <div class="piles" id="piles"></div>
         <div class="totals" id="totals"></div>
@@ -204,14 +207,24 @@
      * diameter, split, tree when cut, moisture %, reading date, storage, photo 1 (or photos: a list, rotated), walk-around video = a YouTube video ID, unlisted,
      * status = available (default), drying (with readyBy, e.g. 'March 2027'),
      * reserved, or delivered (with deliveredOn; the card shows greyed out for
-     * 7 days, then drops off the page)).
-     * Street address, owner and contact are never included.
+     * 7 days, then drops off the page)),
+     * added = date added (shown as "Listed Dec 20"),
+     * donor = Donated by, only with the donor's OK, as first name + last initial
+     *   ("Robert A."; a group shows its full name),
+     * near = rough location (never a street address),
+     * pickup = contact rule: 'delivers' (Timber delivers), 'escorts' (Timber
+     *   meets you there) or 'owner' (we connect you with the owner; no contact
+     *   details on the page),
+     * given = face cords given out (the big number shows cords - given = left),
+     * notes = public notes.
+     * Never shown: source, date cut, last updated, street address, internal
+     * notes, owner contact (Dean, 2026-12-22).
      */
     const PILES = [
-      { id: 'TEST', photos: ['img/wn/test-pile-1.jpg', 'img/wn/test-pile-2.jpg', 'img/wn/test-pile-3.jpg'], video: '9lb5jXo_K3c', town: 'Kemptville', prov: 'ON', cords: 1, species: 'Mostly ash', length: 16, diam: '4 to 6', split: 'No', tree: 'Standing dead', moisture: '21 to 25', read: '2026-12-20', storage: 'Open air', status: 'available' },
-      { id: '1001', photo: 'img/wn/test-pile-2.jpg', town: 'Winchester', prov: 'ON', cords: 1.5, species: 'Ash and maple', length: 16, diam: '6 to 14', split: 'Partly', tree: 'Standing dead', moisture: '18', read: '2026-12-19', storage: 'Covered', status: 'reserved' },
-      { id: '1002', photo: 'img/wn/test-pile-3.jpg', town: 'Kemptville', prov: 'ON', cords: 0.5, species: 'Pine', length: 16, diam: '8 to 20', split: 'No', tree: 'Live', moisture: '40', read: '2026-12-18', storage: 'Open air', status: 'drying', readyBy: 'March 2027' },
-      { id: '1003', photo: 'img/wn/test-pile-1.jpg', town: 'Winchester', prov: 'ON', cords: 1, species: 'Maple', length: 16, diam: '6 to 12', split: 'Yes', tree: 'Standing dead', moisture: '17', read: '2026-12-15', storage: 'Covered', status: 'delivered', deliveredOn: '2026-12-22' },
+      { id: 'TEST', photos: ['img/wn/test-pile-1.jpg', 'img/wn/test-pile-2.jpg', 'img/wn/test-pile-3.jpg'], video: '9lb5jXo_K3c', town: 'Kemptville', prov: 'ON', cords: 1, species: 'Mostly ash', length: 16, diam: '4 to 6', split: 'No', tree: 'Standing dead', moisture: '21 to 25', read: '2026-12-20', storage: 'Open air', status: 'available', added: '2026-12-20', donor: 'Robert A.', near: 'About 7 min east of the Kemptville Tim Hortons', pickup: 'delivers', given: 0.25, notes: 'Mostly ash with a little birch. Good kindling mixed in.' },
+      { id: '1001', photo: 'img/wn/test-pile-2.jpg', town: 'Winchester', prov: 'ON', cords: 1.5, species: 'Ash and maple', length: 16, diam: '6 to 14', split: 'Partly', tree: 'Standing dead', moisture: '18', read: '2026-12-19', storage: 'Covered', status: 'reserved', added: '2026-12-19', pickup: 'escorts' },
+      { id: '1002', photo: 'img/wn/test-pile-3.jpg', town: 'Kemptville', prov: 'ON', cords: 0.5, species: 'Pine', length: 16, diam: '8 to 20', split: 'No', tree: 'Live', moisture: '40', read: '2026-12-18', storage: 'Open air', status: 'drying', readyBy: 'March 2027', added: '2026-12-18', donor: 'Kemptville Lions Club', pickup: 'owner' },
+      { id: '1003', photo: 'img/wn/test-pile-1.jpg', town: 'Winchester', prov: 'ON', cords: 1, species: 'Maple', length: 16, diam: '6 to 12', split: 'Yes', tree: 'Standing dead', moisture: '17', read: '2026-12-15', storage: 'Covered', status: 'delivered', deliveredOn: '2026-12-22', added: '2026-12-15', pickup: 'delivers', given: 1 },
     ];
 
     const STATUS = {
@@ -230,6 +243,19 @@
       off.setDate(off.getDate() + 7);
       return off.toISOString().slice(0, 10) > today;
     }).sort((a, b) => STATUS[statusOf(a)].order - STATUS[statusOf(b)].order);
+
+    /** Face cords still to give out: available minus given out (never below 0). */
+    const leftOf = (p) => Math.max(0, Math.round((p.cords - (p.given || 0)) * 100) / 100);
+    /** "Dec 20" from a yyyy-mm-dd date. */
+    const shortDate = (d) => new Date(d + 'T12:00:00').toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
+    /** Escapes text for HTML. */
+    const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const PICKUP = { delivers: 'Timber delivers', escorts: 'Timber meets you there', owner: "We'll connect you with the owner" };
+    /** The card heading: town and face cords left (delivered piles show what was given). */
+    function heading(p) {
+      const n = statusOf(p) === 'delivered' ? p.cords : leftOf(p);
+      return `${p.town}, ${p.prov} · ${n} face cord${n === 1 ? '' : 's'}${statusOf(p) === 'delivered' ? '' : ' left'}`;
+    }
 
     /** The short line under a pile's heading that explains its status (none for Available). */
     function statusNote(p) {
@@ -312,7 +338,8 @@
           <div class="body">
             ${p.video ? `<button type="button" class="walk" data-video="${p.video}" aria-label="Walk-around video of pile #${p.id}">&#9654; Walk-around video</button>` : ''}
             <div class="tag-row"><p class="pile-no">Pile #${p.id}</p><span class="status ${statusOf(p)}">${STATUS[statusOf(p)].label}</span></div>
-            <h3>${p.town}, ${p.prov} · ${p.cords} face cord${p.cords === 1 ? '' : 's'}</h3>
+            <h3>${heading(p)}</h3>
+            ${p.near ? `<p class="near">${esc(p.near)}</p>` : ''}
             ${statusNote(p)}
             <dl>
               <dt>Wood</dt><dd>${p.species}</dd>
@@ -322,7 +349,10 @@
               <dt>Tree</dt><dd>${p.tree}</dd>
               <dt>Moisture</dt><dd><span class="dry">${p.moisture}%</span> on ${p.read}</dd>
               <dt>Stored</dt><dd>${p.storage}</dd>
+              ${PICKUP[p.pickup] ? `<dt>Pickup</dt><dd>${PICKUP[p.pickup]}</dd>` : ''}
             </dl>
+            ${p.notes ? `<p class="pnote">${esc(p.notes)}</p>` : ''}
+            ${p.donor || p.added ? `<p class="meta">${p.donor ? `Donated by ${esc(p.donor)}` : ''}${p.donor && p.added ? ' · ' : ''}${p.added ? `Listed ${shortDate(p.added)}` : ''}</p>` : ''}
             ${statusOf(p) === 'delivered' ? '' : `<div class="acts">
               ${['available', 'drying'].includes(statusOf(p)) ? `<a class="btn apply-sms" href="${applySms(p)}">${statusOf(p) === 'drying' ? 'Get in line for this pile' : 'Apply for this pile'}</a>
               <button type="button" class="btn desk-apply" data-id="${p.id}">${statusOf(p) === 'drying' ? 'Get in line for this pile' : 'Apply for this pile'}</button>` : ''}
@@ -345,7 +375,7 @@
             </form>
           </div>
         </article>`).join('');
-      const cordsIn = (st) => list.filter((p) => statusOf(p) === st).reduce((s, p) => s + p.cords, 0);
+      const cordsIn = (st) => Math.round(list.filter((p) => statusOf(p) === st).reduce((s, p) => s + leftOf(p), 0) * 100) / 100;
       const now = cordsIn('available'), drying = cordsIn('drying');
       totals.textContent = `${now} face cord${now === 1 ? '' : 's'} available now` + (drying ? ` · ${drying} drying` : '') + (town === 'All' ? '' : ` in ${town}`);
       piles.querySelectorAll('.desk-apply').forEach((b) => b.addEventListener('click', () => {
