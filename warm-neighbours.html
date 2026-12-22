@@ -36,6 +36,15 @@
     @media (prefers-reduced-motion: reduce) { .pile .photo.multi img { transition: none; } }
     .pile .photo { aspect-ratio: 4 / 3; overflow: hidden; background: var(--green-light); display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 15px; }
     .pile .body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+    .pile .tag-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .status { font-size: 14px; font-weight: 700; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+    .status.available { background: #dcefe1; color: #1d5b33; }
+    .status.drying { background: #fff0c7; color: #6b4a00; }
+    .status.reserved { background: #dde8f6; color: #1f4a7a; }
+    .status.delivered { background: #e6e6e6; color: #444; }
+    .pile .snote { margin: 0; font-size: 15px; color: var(--muted); }
+    .pile.is-delivered { opacity: 0.7; }
+    .pile.is-delivered .photo img { filter: grayscale(1); }
     .pile .pile-no { margin: 0; font-size: 14px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--green); }
     .pile h3 { margin: 0; font-size: 19px; color: var(--green-dark); }
     .pile dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: 16px; }
@@ -192,14 +201,44 @@
     /**
      * MOCKUP data. In the live page this list comes from the WN Inventory tab
      * (public columns only: pile #, town, province, face cords, species, length,
-     * diameter, split, tree when cut, moisture %, reading date, storage, photo 1 (or photos: a list, rotated), walk-around video = a YouTube video ID, unlisted).
+     * diameter, split, tree when cut, moisture %, reading date, storage, photo 1 (or photos: a list, rotated), walk-around video = a YouTube video ID, unlisted,
+     * status = available (default), drying (with readyBy, e.g. 'March 2027'),
+     * reserved, or delivered (with deliveredOn; the card shows greyed out for
+     * 7 days, then drops off the page)).
      * Street address, owner and contact are never included.
      */
     const PILES = [
-      { id: 'TEST', photos: ['img/wn/test-pile-1.jpg', 'img/wn/test-pile-2.jpg', 'img/wn/test-pile-3.jpg'], video: '9lb5jXo_K3c', town: 'Kemptville', prov: 'ON', cords: 1, species: 'Mostly ash', length: 16, diam: '4 to 6', split: 'No', tree: 'Standing dead', moisture: '21 to 25', read: '2026-12-20', storage: 'Open air' },
-      { id: '1001', photo: 'img/wn/test-pile-2.jpg', town: 'Winchester', prov: 'ON', cords: 1.5, species: 'Ash and maple', length: 16, diam: '6 to 14', split: 'Partly', tree: 'Standing dead', moisture: '18', read: '2026-12-19', storage: 'Covered' },
-      { id: '1002', photo: 'img/wn/test-pile-3.jpg', town: 'Kemptville', prov: 'ON', cords: 0.5, species: 'Pine', length: 16, diam: '8 to 20', split: 'No', tree: 'Live', moisture: '40', read: '2026-12-18', storage: 'Open air' },
+      { id: 'TEST', photos: ['img/wn/test-pile-1.jpg', 'img/wn/test-pile-2.jpg', 'img/wn/test-pile-3.jpg'], video: '9lb5jXo_K3c', town: 'Kemptville', prov: 'ON', cords: 1, species: 'Mostly ash', length: 16, diam: '4 to 6', split: 'No', tree: 'Standing dead', moisture: '21 to 25', read: '2026-12-20', storage: 'Open air', status: 'available' },
+      { id: '1001', photo: 'img/wn/test-pile-2.jpg', town: 'Winchester', prov: 'ON', cords: 1.5, species: 'Ash and maple', length: 16, diam: '6 to 14', split: 'Partly', tree: 'Standing dead', moisture: '18', read: '2026-12-19', storage: 'Covered', status: 'reserved' },
+      { id: '1002', photo: 'img/wn/test-pile-3.jpg', town: 'Kemptville', prov: 'ON', cords: 0.5, species: 'Pine', length: 16, diam: '8 to 20', split: 'No', tree: 'Live', moisture: '40', read: '2026-12-18', storage: 'Open air', status: 'drying', readyBy: 'March 2027' },
+      { id: '1003', photo: 'img/wn/test-pile-1.jpg', town: 'Winchester', prov: 'ON', cords: 1, species: 'Maple', length: 16, diam: '6 to 12', split: 'Yes', tree: 'Standing dead', moisture: '17', read: '2026-12-15', storage: 'Covered', status: 'delivered', deliveredOn: '2026-12-22' },
     ];
+
+    const STATUS = {
+      available: { label: 'Available', order: 0 },
+      drying: { label: 'Drying', order: 1 },
+      reserved: { label: 'Reserved', order: 2 },
+      delivered: { label: 'Delivered', order: 3 },
+    };
+    /** A pile's status, "available" when none is set. */
+    const statusOf = (p) => (STATUS[p.status] ? p.status : 'available');
+    /** Delivered piles stay on the page for 7 days after delivery, then drop off. */
+    const today = new Date().toISOString().slice(0, 10);
+    const SHOWN = PILES.filter((p) => {
+      if (statusOf(p) !== 'delivered' || !p.deliveredOn) return true;
+      const off = new Date(p.deliveredOn + 'T12:00:00');
+      off.setDate(off.getDate() + 7);
+      return off.toISOString().slice(0, 10) > today;
+    }).sort((a, b) => STATUS[statusOf(a)].order - STATUS[statusOf(b)].order);
+
+    /** The short line under a pile's heading that explains its status (none for Available). */
+    function statusNote(p) {
+      const st = statusOf(p);
+      if (st === 'drying') return `<p class="snote">Still drying${p.readyBy ? `, ready about ${p.readyBy}` : ''}. Apply now to be first in line.</p>`;
+      if (st === 'reserved') return '<p class="snote">Matched with a family, waiting for delivery. Questions are still welcome.</p>';
+      if (st === 'delivered') return `<p class="snote">Delivered${p.deliveredOn ? ` ${p.deliveredOn}` : ''} to a family who needed it. Thank you to everyone who helped.</p>`;
+      return '';
+    }
 
     const piles = document.getElementById('piles');
     const filters = document.getElementById('filters');
@@ -266,14 +305,15 @@
     }
 
     function render(town) {
-      const list = town === 'All' ? PILES : PILES.filter((p) => p.town + ', ' + p.prov === town);
+      const list = town === 'All' ? SHOWN : SHOWN.filter((p) => p.town + ', ' + p.prov === town);
       piles.innerHTML = list.map((p) => `
-        <article class="pile">
+        <article class="pile is-${statusOf(p)}">
           ${photoBox(p)}
           <div class="body">
             ${p.video ? `<button type="button" class="walk" data-video="${p.video}" aria-label="Walk-around video of pile #${p.id}">&#9654; Walk-around video</button>` : ''}
-            <p class="pile-no">Pile #${p.id}</p>
+            <div class="tag-row"><p class="pile-no">Pile #${p.id}</p><span class="status ${statusOf(p)}">${STATUS[statusOf(p)].label}</span></div>
             <h3>${p.town}, ${p.prov} · ${p.cords} face cord${p.cords === 1 ? '' : 's'}</h3>
+            ${statusNote(p)}
             <dl>
               <dt>Wood</dt><dd>${p.species}</dd>
               <dt>Length</dt><dd>${p.length} in</dd>
@@ -283,12 +323,12 @@
               <dt>Moisture</dt><dd><span class="dry">${p.moisture}%</span> on ${p.read}</dd>
               <dt>Stored</dt><dd>${p.storage}</dd>
             </dl>
-            <div class="acts">
-              <a class="btn apply-sms" href="${applySms(p)}">Apply for this pile</a>
-              <button type="button" class="btn desk-apply" data-id="${p.id}">Apply for this pile</button>
+            ${statusOf(p) === 'delivered' ? '' : `<div class="acts">
+              ${['available', 'drying'].includes(statusOf(p)) ? `<a class="btn apply-sms" href="${applySms(p)}">${statusOf(p) === 'drying' ? 'Get in line for this pile' : 'Apply for this pile'}</a>
+              <button type="button" class="btn desk-apply" data-id="${p.id}">${statusOf(p) === 'drying' ? 'Get in line for this pile' : 'Apply for this pile'}</button>` : ''}
               <a class="ask-sms" href="${smsFor(p)}">Ask a question about it</a>
               <button type="button" class="desk-ask" data-id="${p.id}">Ask a question about it</button>
-            </div>
+            </div>`}
             <form class="aform" data-for="${p.id}" onsubmit="event.preventDefault(); alert('Mockup: this would send the application for pile #${p.id} to trevor@timberfeller.ca');">
               <label>Your name <input name="name" autocomplete="name" required></label>
               <label>Phone or email <input name="contact" required></label>
@@ -305,8 +345,9 @@
             </form>
           </div>
         </article>`).join('');
-      const sum = list.reduce((s, p) => s + p.cords, 0);
-      totals.textContent = `${list.length} pile${list.length === 1 ? '' : 's'} · ${sum} face cord${sum === 1 ? '' : 's'} available` + (town === 'All' ? '' : ` in ${town}`);
+      const cordsIn = (st) => list.filter((p) => statusOf(p) === st).reduce((s, p) => s + p.cords, 0);
+      const now = cordsIn('available'), drying = cordsIn('drying');
+      totals.textContent = `${now} face cord${now === 1 ? '' : 's'} available now` + (drying ? ` · ${drying} drying` : '') + (town === 'All' ? '' : ` in ${town}`);
       piles.querySelectorAll('.desk-apply').forEach((b) => b.addEventListener('click', () => {
         piles.querySelector(`.qform[data-for="${b.dataset.id}"]`).classList.remove('on');
         piles.querySelector(`.aform[data-for="${b.dataset.id}"]`).classList.toggle('on');
@@ -336,7 +377,7 @@
     vid.addEventListener('click', (e) => { if (e.target === vid) closeVideo(); });
 
     /** One filter button per town that has wood, plus "All". */
-    const towns = ['All', ...new Set(PILES.map((p) => p.town + ', ' + p.prov))];
+    const towns = ['All', ...new Set(SHOWN.map((p) => p.town + ', ' + p.prov))];
     filters.innerHTML = towns.map((t, i) => `<button type="button" aria-pressed="${i === 0}">${t}</button>`).join('');
     filters.addEventListener('click', (e) => {
       if (e.target.tagName !== 'BUTTON') return;
