@@ -127,7 +127,7 @@
         <h2>Firewood delivered: how it works</h2>
         <div class="steps">
           <div class="card"><h3>1. Find wood near you</h3><p>Look through the piles below and tap your town. Each pile shows the wood type, size, and how dry it is.</p></div>
-          <div class="card"><h3>2. Apply</h3><p>Tap "Apply for this pile" and tell us your town and how you heat your home. Questions first? Tap "Ask a question about it".</p></div>
+          <div class="card"><h3>2. Request</h3><p>Tap "Request this pile" and tell us your town and how you heat your home. Questions first? Tap "Ask a question about it".</p></div>
           <div class="card"><h3>3. We deliver it</h3><p>Timber brings the wood to your home. Because supply is limited, we can usually deliver one face cord at a time.</p></div>
         </div>
       </div>
@@ -303,7 +303,7 @@
     /** The short line under a pile's heading that explains its status (none for Available). */
     function statusNote(p) {
       const st = statusOf(p);
-      if (st === 'drying') return `<p class="snote">Still drying${p.readyBy ? `, ready about ${p.readyBy}` : ''}. Apply now to be first in line.</p>`;
+      if (st === 'drying') return `<p class="snote">Still drying${p.readyBy ? `, ready about ${p.readyBy}` : ''}. Request it now to be first in line.</p>`;
       if (st === 'reserved') return '<p class="snote">Matched with a family, waiting for delivery. Questions are still welcome.</p>';
       if (st === 'delivered') return `<p class="snote">Delivered${p.deliveredOn ? ` ${p.deliveredOn}` : ''} to a family who needed it. Thank you to everyone who helped.</p>`;
       return '';
@@ -315,7 +315,7 @@
 
     /** Builds the text-message link to apply for one pile. */
     function applySms(p) {
-      return 'sms:+16132094148?&body=' + encodeURIComponent('Hi, I would like to apply for Warm Neighbours pile #' + p.id + ' (' + p.town + '). Name: \nMy town: ');
+      return 'sms:+16132094148?&body=' + encodeURIComponent('Hi, I would like to request Warm Neighbours pile #' + p.id + ' (' + p.town + '). Name: \nMy town: ');
     }
 
     /** Builds the text-message link for a question about one pile. */
@@ -400,8 +400,8 @@
             ${slot('pnote', p.notes ? esc(p.notes) : '')}
             ${slot('meta', p.donor || p.added ? `${p.donor ? `Donated by ${esc(p.donor)}` : ''}${p.donor && p.added ? ' · ' : ''}${p.added ? `Listed ${shortDate(p.added)}` : ''}` : '')}
             ${statusOf(p) === 'delivered' ? slot('', '') : `<div class="slot acts">
-              ${['available', 'drying'].includes(statusOf(p)) ? `<a class="btn apply-sms" href="${applySms(p)}">${statusOf(p) === 'drying' ? 'Get in line for this pile' : 'Apply for this pile'}</a>
-              <button type="button" class="btn desk-apply" data-id="${p.id}">${statusOf(p) === 'drying' ? 'Get in line for this pile' : 'Apply for this pile'}</button>` : ''}
+              ${['available', 'drying'].includes(statusOf(p)) ? `<a class="btn apply-sms" href="${applySms(p)}">${statusOf(p) === 'drying' ? 'Get in line for this pile' : 'Request this pile'}</a>
+              <button type="button" class="btn desk-apply" data-id="${p.id}">${statusOf(p) === 'drying' ? 'Get in line for this pile' : 'Request this pile'}</button>` : ''}
               <a class="ask-sms" href="${smsFor(p)}">Ask a question about it</a>
               <button type="button" class="desk-ask" data-id="${p.id}">Ask a question about it</button>
             </div>`}
@@ -429,7 +429,7 @@
     function openForm(kind, id) {
       const p = PILES.find((x) => x.id === id);
       const drying = statusOf(p) === 'drying';
-      document.getElementById('fdlg-title').textContent = kind === 'ask' ? `Ask about pile #${p.id}` : `${drying ? 'Get in line for' : 'Apply for'} pile #${p.id}`;
+      document.getElementById('fdlg-title').textContent = kind === 'ask' ? `Ask about pile #${p.id}` : `${drying ? 'Get in line for' : 'Request'} pile #${p.id}`;
       document.getElementById('fdlg-sub').textContent = `${p.town}, ${p.prov} · ${leftOf(p)} face cord${leftOf(p) === 1 ? '' : 's'} left · ${p.species}`;
       document.getElementById('fdlg-body').innerHTML = kind === 'ask' ? `
         <form class="qform" data-kind="ask" data-id="${p.id}">
