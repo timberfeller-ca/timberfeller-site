@@ -19,8 +19,8 @@
     .filters button { font: inherit; font-size: 16px; padding: 8px 16px; border-radius: 999px; border: 2px solid var(--green-dark); background: #fff; color: var(--green-dark); cursor: pointer; }
     .filters button[aria-pressed="true"] { background: var(--green-dark); color: #fff; }
     .piles { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); column-gap: 16px; row-gap: 0; }
-    /* Every card has the same 18 row slots and shares the row's grid (subgrid), so each field lines up across the cards in a row. */
-    .pile { border: 1px solid #cfdcd2; border-radius: var(--radius); overflow: hidden; display: grid; grid-row: span 18; grid-template-rows: subgrid; row-gap: 0; margin-bottom: 16px; align-content: start; }
+    /* Every card has the same 19 row slots and shares the row's grid (subgrid), so each field lines up across the cards in a row. */
+    .pile { border: 1px solid #cfdcd2; border-radius: var(--radius); overflow: hidden; display: grid; grid-row: span 19; grid-template-rows: subgrid; row-gap: 0; margin-bottom: 16px; align-content: start; }
     .pile .body, .pile dl { display: contents; }
     .pile .slot { padding: 8px 16px 0; }
     .pile .slot:empty, .pile .kv:empty { padding: 0; }
@@ -304,9 +304,7 @@
     function statusNote(p) {
       const st = statusOf(p);
       if (st === 'drying') {
-        const n = LINE[p.id] || 0;
-        const line = n ? `${n} ${n === 1 ? 'family' : 'families'} in line.` : "No one in line yet, so you'd be first.";
-        return `<p class="snote">Still drying${p.readyBy ? `, ready about ${p.readyBy}` : ''}. ${line}</p>`;
+        return `<p class="snote">Still drying${p.readyBy ? `, ready about ${p.readyBy}` : ''}. Get in line now.</p>`;
       }
       if (st === 'reserved') return '<p class="snote">Matched with a family, waiting for delivery. Questions are still welcome.</p>';
       if (st === 'delivered') return `<p class="snote">Delivered${p.deliveredOn ? ` ${p.deliveredOn}` : ''} to a family who needed it. Thank you to everyone who helped.</p>`;
@@ -315,6 +313,12 @@
 
     /** How many people are in line for each Drying pile (counts only, from /wn-status). */
     const LINE = {};
+    /** The "In line" row for a Drying pile: "No one yet", "1 family", "3 families"; empty for other piles. */
+    function inLine(p) {
+      if (statusOf(p) !== 'drying') return '';
+      const n = LINE[p.id] || 0;
+      return n ? `${n} ${n === 1 ? 'family' : 'families'}` : 'No one yet';
+    }
 
     const piles = document.getElementById('piles');
     const filters = document.getElementById('filters');
@@ -402,6 +406,7 @@
               ${kv('Moisture', `<span class="dry">${p.moisture}%</span> <span class="ago" title="Measured ${p.read}">(${daysAgo(p.read)})</span>`)}
               ${kv('Stored', p.storage)}
               ${kv('Pickup', PICKUP[p.pickup])}
+              ${kv('In line', inLine(p))}
               ${slot('snote-row', statusNote(p))}
             </dl>
             ${slot('pnote', p.notes ? esc(p.notes) : '')}
