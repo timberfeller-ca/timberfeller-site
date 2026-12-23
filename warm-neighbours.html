@@ -54,6 +54,7 @@
     .status.reserved { background: #dde8f6; color: #1f4a7a; }
     .status.delivered { background: #e6e6e6; color: #444; }
     .pile .snote { margin: 0; font-size: 15px; color: var(--muted); }
+    .pile .ago { white-space: nowrap; }
     .pile .near { font-size: 15px; color: var(--muted); padding-top: 2px; }
     .pile .pnote { font-size: 15px; font-style: italic; }
     .pile .meta { font-size: 14px; color: var(--muted); }
@@ -278,12 +279,12 @@
     const leftOf = (p) => Math.max(0, Math.round((p.cords - (p.given || 0)) * 100) / 100);
     /** "Dec 20" from a yyyy-mm-dd date. */
     const shortDate = (d) => new Date(d + 'T12:00:00').toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
-    /** How long ago a YYYY-MM-DD date was, in whole days on the visitor's calendar: "Today", "1 Day ago", "17 Days ago". */
+    /** How long ago a YYYY-MM-DD date was, in whole days on the visitor's calendar: "today", "1 day ago", "17 days ago". */
     function daysAgo(d) {
       const then = new Date(d + 'T00:00:00');
       const now = new Date(); now.setHours(0, 0, 0, 0);
       const n = Math.max(0, Math.round((now - then) / 86400000));
-      return n === 0 ? 'Today' : `${n} Day${n === 1 ? '' : 's'} ago`;
+      return n === 0 ? 'today' : `${n} day${n === 1 ? '' : 's'} ago`;
     }
     /** Escapes text for HTML. */
     const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -391,7 +392,7 @@
               ${kv('Across', `${p.diam} in`)}
               ${kv('Split', splitText(p))}
               ${kv('Tree', p.tree)}
-              ${kv('Moisture', `<span class="dry">${p.moisture}%</span> <span title="Measured ${p.read}">${daysAgo(p.read)}</span>`)}
+              ${kv('Moisture', `<span class="dry">${p.moisture}%</span> <span class="ago" title="Measured ${p.read}">(${daysAgo(p.read)})</span>`)}
               ${kv('Stored', p.storage)}
               ${kv('Pickup', PICKUP[p.pickup])}
               ${slot('snote-row', statusNote(p))}
