@@ -91,6 +91,12 @@
     .aform button, .qform button { font-family: inherit; font-weight: 700; cursor: pointer; }
     .qform input, .qform textarea, .aform input, .aform textarea { width: 100%; font: inherit; font-size: 16px; padding: 8px; border: 1px solid #cfdcd2; border-radius: 8px; }
     .pile .desk-apply { display: none; font: inherit; cursor: pointer; border: 0; }
+    /* Reserved piles keep an invisible spacer where "Share this pile" would be, so "Ask a question" lines up across the cards. */
+    .pile .share-pile.spacer { visibility: hidden; }
+    .pile .share-pile { font: inherit; font-size: 16px; background: none; border: 0; color: var(--green-dark); text-decoration: underline; cursor: pointer; padding: 0; text-align: center; }
+    /* A pile opened from a shared link is outlined for a few seconds so it is easy to spot. */
+    .pile { scroll-margin-top: 16px; transition: box-shadow .4s; }
+    .pile.flash { box-shadow: 0 0 0 4px var(--green-dark); }
     .pile .desk-ask { display: none; font: inherit; font-size: 16px; background: none; border: 0; color: var(--green-dark); text-decoration: underline; cursor: pointer; padding: 0; text-align: center; }
     @media (hover: hover) and (pointer: fine) { .pile .apply-sms, .pile .ask-sms { display: none; } .pile .desk-ask { display: inline-block; } .pile .desk-apply { display: block; } }
     @media (max-width: 720px) { .steps { grid-template-columns: minmax(0, 1fr); } }
@@ -389,7 +395,7 @@
       curTown = town;
       const list = town === 'All' ? SHOWN : SHOWN.filter((p) => p.town + ', ' + p.prov === town);
       piles.innerHTML = list.map((p) => `
-        <article class="pile is-${statusOf(p)}">
+        <article class="pile is-${statusOf(p)}${p.id === flashId ? ' flash' : ''}" id="pile-${p.id}">
           ${photoBox(p)}
           <div class="body">
             ${slot('vslot', p.video ? `<button type="button" class="walk" data-video="${p.video}" aria-label="Walk-around video of pile #${p.id}">&#9654; Walk-around video</button>` : '')}
@@ -416,6 +422,7 @@
               <button type="button" class="btn desk-apply" data-id="${p.id}">${statusOf(p) === 'drying' ? 'Get in line for this pile' : 'Request this pile'}</button>` : ''}
               <a class="ask-sms" href="${smsFor(p)}">Ask a question about it</a>
               <button type="button" class="desk-ask" data-id="${p.id}">Ask a question about it</button>
+              ${['available', 'drying'].includes(statusOf(p)) ? `<button type="button" class="share-pile" data-id="${p.id}">Share this pile</button>` : '<span class="share-pile spacer" aria-hidden="true">Share this pile</span>'}
             </div>`}
           </div>
         </article>`).join('');
@@ -428,8 +435,55 @@
       piles.querySelectorAll('.desk-apply').forEach((b) => b.addEventListener('click', () => openForm('apply', b.dataset.id)));
       piles.querySelectorAll('.desk-ask').forEach((b) => b.addEventListener('click', () => openForm('ask', b.dataset.id)));
       piles.querySelectorAll('.walk').forEach((b) => b.addEventListener('click', () => openVideo(b.dataset.video)));
+      piles.querySelectorAll('.share-pile').forEach((b) => b.addEventListener('click', () => sharePile(b)));
       startRotation();
     }
+
+    /** The link to one pile: opens the page scrolled to that pile's card. */
+    const pileUrl = (p) => `https://timberfeller.ca/warm-neighbours#pile-${p.id}`;
+    /**
+     * Shares one pile. Phones get their own share menu (Messages, Facebook, WhatsApp, email...)
+     * with a ready message; computers copy the pile's link and the button says "Link copied".
+     * The message holds only what the card already shows publicly.
+     * @param {HTMLButtonElement} b the card's "Share this pile" button
+     */
+    function sharePile(b) {
+      const p = PILES.find((x) => x.id === b.dataset.id);
+      const left = leftOf(p);
+      const wood = p.species.charAt(0).toLowerCase() + p.species.slice(1);
+      const text = `Free firewood: pile #${p.id} in ${p.town}, ${p.prov}, ${left} face cord${left === 1 ? '' : 's'} of ${wood}.`
+        + (statusOf(p) === 'drying' ? ` Still drying${p.readyBy ? `, ready about ${p.readyBy}` : ''}.` : '');
+      const url = pileUrl(p);
+      if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+        navigator.share({ title: `Warm Neighbours pile #${p.id}`, text, url }).catch(() => {});
+        return;
+      }
+      const done = () => { b.textContent = 'Link copied'; setTimeout(() => { b.textContent = 'Share this pile'; }, 2500); };
+      if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, () => prompt('Copy this link:', url));
+      else prompt('Copy this link:', url);
+    }
+
+    /** The pile a shared link pointed to, outlined until the timer clears it. */
+    let flashId = null;
+    /**
+     * Opens a shared pile link (#pile-1002): shows All towns if the filter would hide it,
+     * scrolls to the card and outlines it for a few seconds. Unknown or expired piles are ignored.
+     */
+    function goToPile() {
+      const m = location.hash.match(/^#pile-([A-Za-z0-9-]+)$/);
+      if (!m) return;
+      const p = SHOWN.find((x) => x.id === m[1]);
+      if (!p) return;
+      flashId = p.id;
+      if (curTown !== 'All' && curTown !== p.town + ', ' + p.prov) {
+        filters.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.textContent === 'All'));
+        render('All');
+      } else render(curTown);
+      const el = document.getElementById('pile-' + p.id);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setTimeout(() => { flashId = null; const c = document.getElementById('pile-' + p.id); if (c) c.classList.remove('flash'); }, 4000);
+    }
+    addEventListener('hashchange', goToPile);
 
     const fdlg = document.getElementById('fdlg');
     /**
@@ -574,7 +628,7 @@
       (j.reserved || []).forEach(markReserved);
       Object.entries(j.line || {}).forEach(([id, n]) => { LINE[id] = n; });
       resort(); render(curTown);
-    }).catch(() => {});
+    }).catch(() => {}).finally(goToPile);
 
     document.getElementById('copy').addEventListener('click', (e) => {
       navigator.clipboard && navigator.clipboard.writeText('https://timberfeller.ca/warm-neighbours').then(() => { e.target.textContent = 'Copied'; });
