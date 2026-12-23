@@ -303,11 +303,18 @@
     /** The short line under a pile's heading that explains its status (none for Available). */
     function statusNote(p) {
       const st = statusOf(p);
-      if (st === 'drying') return `<p class="snote">Still drying${p.readyBy ? `, ready about ${p.readyBy}` : ''}. Request it now to be first in line.</p>`;
+      if (st === 'drying') {
+        const n = LINE[p.id] || 0;
+        const line = n ? `${n} ${n === 1 ? 'family' : 'families'} in line.` : "No one in line yet, so you'd be first.";
+        return `<p class="snote">Still drying${p.readyBy ? `, ready about ${p.readyBy}` : ''}. ${line}</p>`;
+      }
       if (st === 'reserved') return '<p class="snote">Matched with a family, waiting for delivery. Questions are still welcome.</p>';
       if (st === 'delivered') return `<p class="snote">Delivered${p.deliveredOn ? ` ${p.deliveredOn}` : ''} to a family who needed it. Thank you to everyone who helped.</p>`;
       return '';
     }
+
+    /** How many people are in line for each Drying pile (counts only, from /wn-status). */
+    const LINE = {};
 
     const piles = document.getElementById('piles');
     const filters = document.getElementById('filters');
@@ -489,10 +496,10 @@
       if (d.note) body['Anything we should know'] = d.note;
       if (d.q) body.Question = d.q;
       if (/^\S+@\S+\.\S+$/.test(d.contact.trim())) body.replyto = d.contact.trim();
-      // Texts Dean's cell, and for Apply marks the pile Reserved (Twilio function).
+      // Texts Dean's cell; Apply marks the pile Reserved, Get in line returns the place in line (Twilio function).
       const notify = fetch(FN + '/wn-notify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
         kind: f.dataset.kind, pile: p.id, place: `${p.town}, ${p.prov}`, name: d.name, contact: d.contact, town: d.town || '', note: d.note || d.q || '', botcheck: d.botcheck ? 'on' : '',
-      }) }).then((r) => r.ok).catch(() => false);
+      }) }).then((r) => (r.ok ? r.json().catch(() => ({})) : null)).catch(() => null);
       const mail = fetch('https://api.web3forms.com/submit', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body) })
         .then((r) => r.json().then((j) => r.ok && j.success)).catch(() => false);
       try {
@@ -500,7 +507,10 @@
         if (!texted && !mailed) throw new Error('both failed');
         sending = false;
         if (f.dataset.kind === 'apply') { markReserved(p.id); resort(); render(curTown); }
-        document.getElementById('fdlg-body').innerHTML = `<div class="fdone"><p><strong>Thanks, ${esc(d.name.split(' ')[0])}. We got it.</strong></p><p>${f.dataset.kind === 'ask' ? 'Trevor will answer your question' : `Trevor will be in touch about pile #${esc(p.id)}`} within a day or two, by ${/@/.test(d.contact) ? 'email' : 'text'}.</p><button type="button" class="btn" style="font-size:16px;padding:10px 18px;">Close</button></div>`;
+        const place = texted && texted.position;
+        if (f.dataset.kind === 'line' && place) { LINE[p.id] = Math.max(LINE[p.id] || 0, place); render(curTown); }
+        const placeLine = f.dataset.kind === 'line' && place ? `<p>You're #${place} in line for pile #${esc(p.id)}.</p>` : '';
+        document.getElementById('fdlg-body').innerHTML = `<div class="fdone"><p><strong>Thanks, ${esc(d.name.split(' ')[0])}. We got it.</strong></p>${placeLine}<p>${f.dataset.kind === 'ask' ? 'Trevor will answer your question' : `Trevor will be in touch about pile #${esc(p.id)}`} within a day or two, by ${/@/.test(d.contact) ? 'email' : 'text'}.</p><button type="button" class="btn" style="font-size:16px;padding:10px 18px;">Close</button></div>`;
         fdlg.querySelector('.fdone .btn').addEventListener('click', () => fdlg.close());
       } catch (x) {
         sending = false; btn.disabled = false; btn.textContent = label;
@@ -553,9 +563,12 @@
     const resort = () => SHOWN.sort((a, b) => STATUS[statusOf(a)].order - STATUS[statusOf(b)].order);
     /** Marks a pile Reserved on this page (it was applied for through the website). */
     function markReserved(id) { const p = PILES.find((x) => x.id === id); if (p && statusOf(p) === 'available') p.status = 'reserved'; }
-    // Piles applied for through the website show as Reserved right away, for everyone.
+    // Piles requested through the website show as Reserved right away, for everyone,
+    // and Drying piles show how many people are in line.
     fetch(FN + '/wn-status', { cache: 'no-store' }).then((r) => r.json()).then((j) => {
-      (j.reserved || []).forEach(markReserved); resort(); render(curTown);
+      (j.reserved || []).forEach(markReserved);
+      Object.entries(j.line || {}).forEach(([id, n]) => { LINE[id] = n; });
+      resort(); render(curTown);
     }).catch(() => {});
 
     document.getElementById('copy').addEventListener('click', (e) => {
