@@ -27,7 +27,7 @@
     .pile .slot.tag-row { padding-top: 14px; }
     .pile .slot.vslot { padding-top: 12px; }
     .pile .slot.vslot:empty { padding: 0; }
-    .pile .slot.snote-row { padding: 4px 16px 4px; }
+    .pile .slot.snote-row { padding: 8px 16px 4px; }
     .pile .slot.snote-row:empty { padding: 0; }
     .pile .kv { display: grid; grid-template-columns: 84px 1fr; column-gap: 12px; padding: 2px 16px 0; font-size: 16px; }
     .pile .kv.first { padding-top: 10px; }
@@ -385,9 +385,9 @@
               ${kv('Split', splitText(p))}
               ${kv('Tree', p.tree)}
               ${kv('Moisture', `<span class="dry">${p.moisture}%</span> on ${p.read}`)}
-              ${slot('snote-row', statusNote(p))}
               ${kv('Stored', p.storage)}
               ${kv('Pickup', PICKUP[p.pickup])}
+              ${slot('snote-row', statusNote(p))}
             </dl>
             ${slot('pnote', p.notes ? esc(p.notes) : '')}
             ${slot('meta', p.donor || p.added ? `${p.donor ? `Donated by ${esc(p.donor)}` : ''}${p.donor && p.added ? ' · ' : ''}${p.added ? `Listed ${shortDate(p.added)}` : ''}` : '')}
