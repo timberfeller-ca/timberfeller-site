@@ -106,6 +106,12 @@
     .pile.flash { box-shadow: 0 0 0 4px var(--green-dark); }
     .pile .desk-ask { display: none; font: inherit; font-size: 16px; background: none; border: 0; color: var(--green-dark); text-decoration: underline; cursor: pointer; padding: 0; text-align: center; }
     @media (hover: hover) and (pointer: fine) { .pile .apply-sms, .pile .ask-sms { display: none; } .pile .desk-ask { display: inline-block; } .pile .desk-apply { display: block; } }
+    /* Thank-you notes from Warm Neighbours recipients (shared only with their OK). */
+    .notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin: 16px 0 20px; }
+    .note { margin: 0; padding: 16px 18px; background: #fff; border: 1px solid #cfdcd2; border-radius: var(--radius); }
+    .note blockquote { margin: 0; } .note blockquote p { margin: 0; font-style: italic; }
+    .note figcaption { margin-top: 10px; font-size: 15px; color: var(--muted); }
+    .notes:has(.note) #notes-empty { display: none; }
     @media (max-width: 720px) { .steps { grid-template-columns: minmax(0, 1fr); } }
   </style>
 </head>
@@ -185,7 +191,20 @@
           <div class="card"><div class="num">0</div><div>face cords delivered</div></div>
           <div class="card"><div class="num">0</div><div>households helped</div></div>
         </div>
-        <p class="fine">Totals only. We never share who received wood.</p>
+        <p class="fine">Totals only. We never share who received wood, unless you choose to send a thank-you note below.</p>
+      </div>
+    </section>
+
+    <section id="thanks">
+      <div class="wrap">
+        <h2>Thank-you notes</h2>
+        <p>Received wood and want to say thanks? Text us a short note. With your OK, we'll share it here, signed however you like: your first name, your initials, or just "a neighbour". It's never expected, and it never affects getting wood.</p>
+        <div class="notes" id="notes">
+          <!-- Add each note as: <figure class="note"><blockquote><p>"..."</p></blockquote><figcaption>First name or "A neighbour", Town</figcaption></figure> (only with the person's OK, in their words). -->
+          <p class="fine" id="notes-empty">The first notes will go here.</p>
+        </div>
+        <a class="btn" href="sms:+16132094148?&amp;body=Hi%2C%20a%20thank-you%20note%20for%20Warm%20Neighbours%3A%20%20Sign%20it%20as%3A%20">Send a thank-you by text</a>
+        <p class="desktop-number">Text 613-209-4148</p>
       </div>
     </section>
 
