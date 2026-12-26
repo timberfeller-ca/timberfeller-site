@@ -84,6 +84,9 @@
     .hist .bar:hover, .hist .bar:focus { stroke: #1e1f1f; stroke-width: 1.5; }
     .bar-tip { position: absolute; z-index: 50; background: #1e1f1f; color: #fff; font-size: 14px; padding: 4px 8px; border-radius: 6px; pointer-events: none; white-space: nowrap; }
     .totals { margin: 0 0 16px; padding: 12px 16px; background: var(--green-light); border-radius: var(--radius); font-size: 16px; display: flex; flex-wrap: wrap; gap: 8px 24px; }
+    .no-wood { margin: 0 0 16px; padding: 16px; background: var(--green-light); border-radius: var(--radius); }
+    .no-wood p:first-child { margin-top: 0; }
+    .no-wood .desktop-number { margin-bottom: 0; }
     .totals .t { display: flex; align-items: center; gap: 8px; }
     .impact { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; text-align: center; }
     .impact .num { font-size: 40px; font-weight: 800; color: var(--green-dark); line-height: 1.1; }
@@ -174,6 +177,11 @@
         <div class="filters" id="filters" role="group" aria-label="Filter by town"></div>
         <div class="totals" id="totals" aria-live="polite"></div>
         <div class="piles" id="piles"></div>
+        <div class="no-wood" id="no-wood" hidden>
+          <p>No firewood is listed right now. New piles are added as we cut them, so check back soon. Need wood now, or have trees to donate? Text 613-209-4148.</p>
+          <a class="btn" href="sms:+16132094148?&amp;body=Hi%2C%20I%20saw%20the%20Warm%20Neighbours%20page.%20">Text us</a>
+          <p class="desktop-number">Text 613-209-4148</p>
+        </div>
       </div>
     </section>
 
@@ -699,6 +707,12 @@
     });
     render('All');
     wireBarTips();
+    // With no piles listed, show a short message in place of the lone "All" button and the zero totals (task 756).
+    if (!SHOWN.length) {
+      filters.style.display = 'none';
+      totals.style.display = 'none';
+      document.getElementById('no-wood').hidden = false;
+    }
 
     const FN = 'https://timber-website-5309-prod.twil.io';
     /** Sorts piles by status again (Available first) after a status changes. */
