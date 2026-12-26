@@ -76,7 +76,13 @@
     .pile .ask-sms { font-size: 16px; color: var(--green-dark); text-align: center; }
     .dry { font-weight: 700; }
     .hist { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 15px; }
-    .hist svg { flex: none; }
+    .hist svg { flex: none; overflow: visible; }
+    .hist .bar { cursor: pointer; outline: none; }
+    .hist .bar.ok { fill: #2e7d4f; }
+    .hist .bar.wet { fill: #f07a1c; }
+    .hist .bar.soaked { fill: #c62828; }
+    .hist .bar:hover, .hist .bar:focus { stroke: #1e1f1f; stroke-width: 1.5; }
+    .bar-tip { position: absolute; z-index: 50; background: #1e1f1f; color: #fff; font-size: 14px; padding: 4px 8px; border-radius: 6px; pointer-events: none; white-space: nowrap; }
     .hist .pts { color: var(--muted); }
     .totals { margin: 0 0 16px; padding: 12px 16px; background: var(--green-light); border-radius: var(--radius); font-size: 16px; display: flex; flex-wrap: wrap; gap: 8px 24px; }
     .totals .t { display: flex; align-items: center; gap: 8px; }
@@ -284,13 +290,13 @@
      * given = face cords given out (the big number shows cords - given = left),
      * notes = public notes,
      * readings = moisture history from the Moisture Readings tab (task 746), oldest
-     *   first, as { d: 'yyyy-mm-dd', m: % }; shown as a small trend line once a
-     *   pile has 2 or more readings (task 751).
+     *   first, as { d: 'yyyy-mm-dd', m: % }; shown as a small bar chart from the
+     *   first reading (task 751).
      * Never shown: source, date cut, last updated, street address, internal
      * notes, owner contact (Dean, 2026-12-22).
      */
     const PILES = [
-      { id: 'TEST', photos: ['img/wn/test-pile-1.jpg', 'img/wn/test-pile-2.jpg', 'img/wn/test-pile-3.jpg'], video: '9lb5jXo_K3c', town: 'Kemptville', prov: 'ON', cords: 1, species: 'Mostly ash', length: 16, diam: '4 to 6', split: 'No', tree: 'Standing dead', moisture: '21 to 25', read: '2026-12-20', storage: 'Open air', status: 'available', added: '2026-12-20', donor: 'Robert A.', near: 'About 7 min east of the Kemptville Tim Hortons', pickup: 'delivers', given: 0.25, notes: 'Mostly ash with a little birch. Good kindling mixed in.' },
+      { id: 'TEST', photos: ['img/wn/test-pile-1.jpg', 'img/wn/test-pile-2.jpg', 'img/wn/test-pile-3.jpg'], video: '9lb5jXo_K3c', town: 'Kemptville', prov: 'ON', cords: 1, species: 'Mostly ash', length: 16, diam: '4 to 6', split: 'No', tree: 'Standing dead', moisture: '23', read: '2026-12-20', storage: 'Open air', status: 'available', added: '2026-12-20', donor: 'Robert A.', near: 'About 7 min east of the Kemptville Tim Hortons', pickup: 'delivers', given: 0.25, notes: 'Mostly ash with a little birch. Good kindling mixed in.' },
       { id: '1001', photo: 'img/wn/test-pile-2.jpg', town: 'Winchester', prov: 'ON', cords: 1.5, species: 'Ash and maple', length: 16, diam: '6 to 14', split: 'Partly', tree: 'Standing dead', moisture: '18', read: '2026-12-19', readings: [{ d: '2026-11-21', m: 26 }, { d: '2026-12-05', m: 21 }, { d: '2026-12-19', m: 18 }], storage: 'Covered', status: 'reserved', added: '2026-12-19', pickup: 'escorts' },
       { id: '1002', photo: 'img/wn/test-pile-3.jpg', town: 'Kemptville', prov: 'ON', cords: 0.5, species: 'Pine', length: 16, diam: '8 to 20', split: 'No', tree: 'Live', moisture: '40', read: '2026-12-18', readings: [{ d: '2026-11-20', m: 48 }, { d: '2026-12-04', m: 44 }, { d: '2026-12-18', m: 40 }], storage: 'Open air', status: 'drying', readyBy: 'March 2027', added: '2026-12-18', donor: 'Kemptville Lions Club', pickup: 'owner' },
       { id: '1003', photo: 'img/wn/test-pile-1.jpg', town: 'Winchester', prov: 'ON', cords: 1, species: 'Maple', length: 16, diam: '6 to 12', split: 'Yes', tree: 'Standing dead', moisture: '17', read: '2026-12-15', storage: 'Covered', status: 'delivered', deliveredOn: '2026-12-22', added: '2026-12-15', pickup: 'delivers', given: 1 },
@@ -334,27 +340,47 @@
       return `<div class="kv first"><dt>${given ? 'Given' : 'Left'}</dt><dd><strong>${n} face cord${n === 1 ? '' : 's'}</strong></dd></div>`;
     }
     /**
-     * The moisture history for a pile: a small trend line (dashed line = 20%, dry enough to burn well)
-     * and the last 4 readings as text, e.g. "48% Nov 20 · 44% Dec 4 · 40% Dec 18". Empty with fewer than 2 readings.
+     * The moisture history for a pile: a small bar chart, one bar per reading (green at 20% or under,
+     * dry enough to burn well; orange above 20%; red at 40% or higher; dashed line = 20%), with a tooltip on hover, tap or
+     * keyboard focus showing the date and reading, plus the last 4 readings as text
+     * (e.g. "48% Nov 20 · 44% Dec 4 · 40% Dec 18"). Shown from the first reading; empty with none.
      */
     function historyOf(p) {
-      const r = (p.readings || []).filter((x) => x && x.d && Number.isFinite(+x.m)).sort((a, b) => (a.d < b.d ? -1 : 1));
-      if (r.length < 2) return '';
-      const W = 90, H = 28, pad = 3;
-      const vals = r.map((x) => +x.m).concat(20);
-      const hi = Math.max(...vals) + 2, lo = Math.max(0, Math.min(...vals) - 2);
-      const t0 = new Date(r[0].d + 'T12:00:00'), t1 = new Date(r[r.length - 1].d + 'T12:00:00');
-      const span = Math.max(1, t1 - t0);
-      const x = (d) => pad + ((new Date(d + 'T12:00:00') - t0) / span) * (W - 2 * pad);
-      const y = (m) => pad + ((hi - m) / (hi - lo)) * (H - 2 * pad);
-      const pts = r.map((v) => `${x(v.d).toFixed(1)},${y(+v.m).toFixed(1)}`).join(' ');
-      const last = r[r.length - 1];
-      const svg = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Moisture went from ${r[0].m}% to ${last.m}% over ${r.length} readings">
-        <line x1="0" x2="${W}" y1="${y(20).toFixed(1)}" y2="${y(20).toFixed(1)}" stroke="#9bb5a3" stroke-dasharray="3 3" />
-        <polyline points="${pts}" fill="none" stroke="var(--green-dark)" stroke-width="2" />
-        <circle cx="${x(last.d).toFixed(1)}" cy="${y(+last.m).toFixed(1)}" r="3" fill="var(--green-dark)" /></svg>`;
+      // No history list yet: use the pile's current reading, so a pile with one reading still gets a bar.
+      const src = p.readings && p.readings.length ? p.readings : (p.read && p.moisture !== undefined && p.moisture !== '' ? [{ d: p.read, m: p.moisture }] : []);
+      const r = src.filter((x) => x && x.d && Number.isFinite(+x.m)).sort((a, b) => (a.d < b.d ? -1 : 1));
+      if (!r.length) return '';
+      const H = 34, top = 2, bw = 12, gap = 5;
+      const W = r.length * (bw + gap) - gap;
+      const hi = Math.max(25, ...r.map((x) => +x.m));
+      const y = (m) => top + (1 - m / hi) * (H - top);
+      const bars = r.map((v, i) => {
+        const m = +v.m, tip = `${shortDate(v.d)}: ${m}%`;
+        return `<rect class="bar ${m <= 20 ? 'ok' : m >= 40 ? 'soaked' : 'wet'}" x="${i * (bw + gap)}" y="${y(m).toFixed(1)}" width="${bw}" height="${(H - y(m)).toFixed(1)}" rx="2" tabindex="0" data-tip="${tip}"><title>${tip}</title></rect>`;
+      }).join('');
+      const svg = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Moisture history: ${r.map((v) => `${shortDate(v.d)} ${v.m}%`).join(', ')}">
+        ${bars}<line x1="0" x2="${W}" y1="${y(20).toFixed(1)}" y2="${y(20).toFixed(1)}" stroke="#7b8f80" stroke-dasharray="3 3" /></svg>`;
       const text = r.slice(-4).map((v) => `${v.m}% ${shortDate(v.d)}`).join(' · ');
       return `<span class="hist">${svg}<span class="pts">${text}</span></span>`;
+    }
+    /** Shows the date and reading over a moisture bar (hover, tap or keyboard focus); hides it when the pointer or focus leaves. */
+    function wireBarTips() {
+      const tip = document.createElement('div');
+      tip.className = 'bar-tip'; tip.setAttribute('role', 'tooltip'); tip.hidden = true;
+      document.body.appendChild(tip);
+      const show = (el) => {
+        tip.textContent = el.dataset.tip; tip.hidden = false;
+        const b = el.getBoundingClientRect(), t = tip.getBoundingClientRect();
+        tip.style.left = `${Math.max(4, Math.min(window.innerWidth - t.width - 4, b.left + b.width / 2 - t.width / 2)) + window.scrollX}px`;
+        tip.style.top = `${b.top + window.scrollY - t.height - 6}px`;
+      };
+      const hide = () => { tip.hidden = true; };
+      piles.addEventListener('pointerover', (e) => { const el = e.target.closest('rect[data-tip]'); if (el) show(el); });
+      piles.addEventListener('pointerout', (e) => { if (e.target.closest('rect[data-tip]')) hide(); });
+      piles.addEventListener('focusin', (e) => { const el = e.target.closest('rect[data-tip]'); if (el) show(el); });
+      piles.addEventListener('focusout', hide);
+      window.addEventListener('scroll', hide, { passive: true });
+      window.addEventListener('resize', hide);
     }
     /** One row slot on a card; left empty (no height) when there is nothing to show, so rows still line up. */
     const slot = (cls, html) => `<div class="slot ${cls}">${html || ''}</div>`;
@@ -465,7 +491,7 @@
               ${kv('Split', splitText(p))}
               ${kv('Tree', p.tree)}
               ${kv('Moisture', `<span class="dry">${p.moisture}%</span> <span class="ago" title="Measured ${p.read}">(${daysAgo(p.read)})</span>`)}
-              ${kv('History', historyOf(p))}
+              ${kv('Moisture History', historyOf(p))}
               ${kv('Stored', p.storage)}
               ${kv('Pickup', PICKUP[p.pickup])}
               ${kv('In line', inLine(p))}
@@ -672,6 +698,7 @@
       render(e.target.textContent);
     });
     render('All');
+    wireBarTips();
 
     const FN = 'https://timber-website-5309-prod.twil.io';
     /** Sorts piles by status again (Available first) after a status changes. */
