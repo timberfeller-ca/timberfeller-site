@@ -83,7 +83,6 @@
     .hist .bar.soaked { fill: #c62828; }
     .hist .bar:hover, .hist .bar:focus { stroke: #1e1f1f; stroke-width: 1.5; }
     .bar-tip { position: absolute; z-index: 50; background: #1e1f1f; color: #fff; font-size: 14px; padding: 4px 8px; border-radius: 6px; pointer-events: none; white-space: nowrap; }
-    .hist .pts { color: var(--muted); }
     .totals { margin: 0 0 16px; padding: 12px 16px; background: var(--green-light); border-radius: var(--radius); font-size: 16px; display: flex; flex-wrap: wrap; gap: 8px 24px; }
     .totals .t { display: flex; align-items: center; gap: 8px; }
     .impact { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; text-align: center; }
@@ -342,8 +341,8 @@
     /**
      * The moisture history for a pile: a small bar chart, one bar per reading (green at 20% or under,
      * dry enough to burn well; orange above 20%; red at 40% or higher; dashed line = 20%), with a tooltip on hover, tap or
-     * keyboard focus showing the date and reading, plus the last 4 readings as text
-     * (e.g. "48% Nov 20 · 44% Dec 4 · 40% Dec 18"). Shown from the first reading; empty with none.
+     * keyboard focus showing the date and reading (no text list under the bars: Dean, 2026-12-26).
+     * Shown from the first reading; empty with none.
      */
     function historyOf(p) {
       // No history list yet: use the pile's current reading, so a pile with one reading still gets a bar.
@@ -360,8 +359,7 @@
       }).join('');
       const svg = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Moisture history: ${r.map((v) => `${shortDate(v.d)} ${v.m}%`).join(', ')}">
         ${bars}<line x1="0" x2="${W}" y1="${y(20).toFixed(1)}" y2="${y(20).toFixed(1)}" stroke="#7b8f80" stroke-dasharray="3 3" /></svg>`;
-      const text = r.slice(-4).map((v) => `${v.m}% ${shortDate(v.d)}`).join(' · ');
-      return `<span class="hist">${svg}<span class="pts">${text}</span></span>`;
+      return `<span class="hist">${svg}</span>`;
     }
     /** Shows the date and reading over a moisture bar (hover, tap or keyboard focus); hides it when the pointer or focus leaves. */
     function wireBarTips() {
@@ -376,7 +374,9 @@
       };
       const hide = () => { tip.hidden = true; };
       piles.addEventListener('pointerover', (e) => { const el = e.target.closest('rect[data-tip]'); if (el) show(el); });
-      piles.addEventListener('pointerout', (e) => { if (e.target.closest('rect[data-tip]')) hide(); });
+      // A finger "leaves" the bar as soon as it lifts, so only a mouse hides the tip on pointerout; a tap elsewhere hides it.
+      piles.addEventListener('pointerout', (e) => { if (e.pointerType !== 'touch' && e.target.closest('rect[data-tip]')) hide(); });
+      document.addEventListener('click', (e) => { const el = e.target.closest && e.target.closest('rect[data-tip]'); if (el) show(el); else hide(); });
       piles.addEventListener('focusin', (e) => { const el = e.target.closest('rect[data-tip]'); if (el) show(el); });
       piles.addEventListener('focusout', hide);
       window.addEventListener('scroll', hide, { passive: true });
