@@ -26,8 +26,8 @@
     .filters button { font: inherit; font-size: 16px; padding: 8px 16px; border-radius: 999px; border: 2px solid var(--green-dark); background: #fff; color: var(--green-dark); cursor: pointer; }
     .filters button[aria-pressed="true"] { background: var(--green-dark); color: #fff; }
     .piles { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); column-gap: 16px; row-gap: 0; }
-    /* Every card has the same 19 row slots and shares the row's grid (subgrid), so each field lines up across the cards in a row. */
-    .pile { border: 1px solid #cfdcd2; border-radius: var(--radius); overflow: hidden; display: grid; grid-row: span 19; grid-template-rows: subgrid; row-gap: 0; margin-bottom: 16px; align-content: start; }
+    /* Every card has the same 20 row slots and shares the row's grid (subgrid), so each field lines up across the cards in a row. */
+    .pile { border: 1px solid #cfdcd2; border-radius: var(--radius); overflow: hidden; display: grid; grid-row: span 20; grid-template-rows: subgrid; row-gap: 0; margin-bottom: 16px; align-content: start; }
     .pile .body, .pile dl { display: contents; }
     .pile .slot { padding: 8px 16px 0; }
     .pile .slot:empty, .pile .kv:empty { padding: 0; }
@@ -75,6 +75,9 @@
     .pile .acts .btn { font-size: 17px; padding: 10px 18px; text-align: center; }
     .pile .ask-sms { font-size: 16px; color: var(--green-dark); text-align: center; }
     .dry { font-weight: 700; }
+    .hist { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 15px; }
+    .hist svg { flex: none; }
+    .hist .pts { color: var(--muted); }
     .totals { margin: 0 0 16px; padding: 12px 16px; background: var(--green-light); border-radius: var(--radius); font-size: 16px; display: flex; flex-wrap: wrap; gap: 8px 24px; }
     .totals .t { display: flex; align-items: center; gap: 8px; }
     .impact { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; text-align: center; }
@@ -279,14 +282,17 @@
      *   meets you there) or 'owner' (we connect you with the owner; no contact
      *   details on the page),
      * given = face cords given out (the big number shows cords - given = left),
-     * notes = public notes.
+     * notes = public notes,
+     * readings = moisture history from the Moisture Readings tab (task 746), oldest
+     *   first, as { d: 'yyyy-mm-dd', m: % }; shown as a small trend line once a
+     *   pile has 2 or more readings (task 751).
      * Never shown: source, date cut, last updated, street address, internal
      * notes, owner contact (Dean, 2026-12-22).
      */
     const PILES = [
       { id: 'TEST', photos: ['img/wn/test-pile-1.jpg', 'img/wn/test-pile-2.jpg', 'img/wn/test-pile-3.jpg'], video: '9lb5jXo_K3c', town: 'Kemptville', prov: 'ON', cords: 1, species: 'Mostly ash', length: 16, diam: '4 to 6', split: 'No', tree: 'Standing dead', moisture: '21 to 25', read: '2026-12-20', storage: 'Open air', status: 'available', added: '2026-12-20', donor: 'Robert A.', near: 'About 7 min east of the Kemptville Tim Hortons', pickup: 'delivers', given: 0.25, notes: 'Mostly ash with a little birch. Good kindling mixed in.' },
-      { id: '1001', photo: 'img/wn/test-pile-2.jpg', town: 'Winchester', prov: 'ON', cords: 1.5, species: 'Ash and maple', length: 16, diam: '6 to 14', split: 'Partly', tree: 'Standing dead', moisture: '18', read: '2026-12-19', storage: 'Covered', status: 'reserved', added: '2026-12-19', pickup: 'escorts' },
-      { id: '1002', photo: 'img/wn/test-pile-3.jpg', town: 'Kemptville', prov: 'ON', cords: 0.5, species: 'Pine', length: 16, diam: '8 to 20', split: 'No', tree: 'Live', moisture: '40', read: '2026-12-18', storage: 'Open air', status: 'drying', readyBy: 'March 2027', added: '2026-12-18', donor: 'Kemptville Lions Club', pickup: 'owner' },
+      { id: '1001', photo: 'img/wn/test-pile-2.jpg', town: 'Winchester', prov: 'ON', cords: 1.5, species: 'Ash and maple', length: 16, diam: '6 to 14', split: 'Partly', tree: 'Standing dead', moisture: '18', read: '2026-12-19', readings: [{ d: '2026-11-21', m: 26 }, { d: '2026-12-05', m: 21 }, { d: '2026-12-19', m: 18 }], storage: 'Covered', status: 'reserved', added: '2026-12-19', pickup: 'escorts' },
+      { id: '1002', photo: 'img/wn/test-pile-3.jpg', town: 'Kemptville', prov: 'ON', cords: 0.5, species: 'Pine', length: 16, diam: '8 to 20', split: 'No', tree: 'Live', moisture: '40', read: '2026-12-18', readings: [{ d: '2026-11-20', m: 48 }, { d: '2026-12-04', m: 44 }, { d: '2026-12-18', m: 40 }], storage: 'Open air', status: 'drying', readyBy: 'March 2027', added: '2026-12-18', donor: 'Kemptville Lions Club', pickup: 'owner' },
       { id: '1003', photo: 'img/wn/test-pile-1.jpg', town: 'Winchester', prov: 'ON', cords: 1, species: 'Maple', length: 16, diam: '6 to 12', split: 'Yes', tree: 'Standing dead', moisture: '17', read: '2026-12-15', storage: 'Covered', status: 'delivered', deliveredOn: '2026-12-22', added: '2026-12-15', pickup: 'delivers', given: 1 },
     ];
 
@@ -326,6 +332,29 @@
       const given = statusOf(p) === 'delivered';
       const n = given ? p.cords : leftOf(p);
       return `<div class="kv first"><dt>${given ? 'Given' : 'Left'}</dt><dd><strong>${n} face cord${n === 1 ? '' : 's'}</strong></dd></div>`;
+    }
+    /**
+     * The moisture history for a pile: a small trend line (dashed line = 20%, dry enough to burn well)
+     * and the last 4 readings as text, e.g. "48% Nov 20 · 44% Dec 4 · 40% Dec 18". Empty with fewer than 2 readings.
+     */
+    function historyOf(p) {
+      const r = (p.readings || []).filter((x) => x && x.d && Number.isFinite(+x.m)).sort((a, b) => (a.d < b.d ? -1 : 1));
+      if (r.length < 2) return '';
+      const W = 90, H = 28, pad = 3;
+      const vals = r.map((x) => +x.m).concat(20);
+      const hi = Math.max(...vals) + 2, lo = Math.max(0, Math.min(...vals) - 2);
+      const t0 = new Date(r[0].d + 'T12:00:00'), t1 = new Date(r[r.length - 1].d + 'T12:00:00');
+      const span = Math.max(1, t1 - t0);
+      const x = (d) => pad + ((new Date(d + 'T12:00:00') - t0) / span) * (W - 2 * pad);
+      const y = (m) => pad + ((hi - m) / (hi - lo)) * (H - 2 * pad);
+      const pts = r.map((v) => `${x(v.d).toFixed(1)},${y(+v.m).toFixed(1)}`).join(' ');
+      const last = r[r.length - 1];
+      const svg = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Moisture went from ${r[0].m}% to ${last.m}% over ${r.length} readings">
+        <line x1="0" x2="${W}" y1="${y(20).toFixed(1)}" y2="${y(20).toFixed(1)}" stroke="#9bb5a3" stroke-dasharray="3 3" />
+        <polyline points="${pts}" fill="none" stroke="var(--green-dark)" stroke-width="2" />
+        <circle cx="${x(last.d).toFixed(1)}" cy="${y(+last.m).toFixed(1)}" r="3" fill="var(--green-dark)" /></svg>`;
+      const text = r.slice(-4).map((v) => `${v.m}% ${shortDate(v.d)}`).join(' · ');
+      return `<span class="hist">${svg}<span class="pts">${text}</span></span>`;
     }
     /** One row slot on a card; left empty (no height) when there is nothing to show, so rows still line up. */
     const slot = (cls, html) => `<div class="slot ${cls}">${html || ''}</div>`;
@@ -436,6 +465,7 @@
               ${kv('Split', splitText(p))}
               ${kv('Tree', p.tree)}
               ${kv('Moisture', `<span class="dry">${p.moisture}%</span> <span class="ago" title="Measured ${p.read}">(${daysAgo(p.read)})</span>`)}
+              ${kv('History', historyOf(p))}
               ${kv('Stored', p.storage)}
               ${kv('Pickup', PICKUP[p.pickup])}
               ${kv('In line', inLine(p))}
