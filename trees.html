@@ -98,6 +98,7 @@
       <p class="copied" id="copied" role="status"></p>
     </div>
     <p class="hint" id="hint">Tip: zoom in until you can see the trees. Tap a numbered pin to remove it.</p>
+    <p class="hint" id="lots" hidden>Lot lines are approximate (county map), not a survey; the yellow one is the lot at the address.</p>
   </div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -112,6 +113,10 @@
      *   n   Timber number to text, 10 digits (default the Ottawa 613 number)
      *   p   pins "lat,lng,note|lat,lng,note" (set by the page when it is sent)
      *   v=1 view mode: shows the pins read-only, for Trevor
+     *
+     * Lot lines: in Leeds and Grenville the county's public parcel map is drawn
+     * over the view (white lines, zoom 16 and closer), with the lot at the address
+     * (or at pin 1 in view mode) in yellow. Other areas show no lot lines yet.
      */
     const DEFAULT_NUMBER = '6132094148';
     const params = new URLSearchParams(location.search);
@@ -130,7 +135,12 @@
       maxZoom: 20, maxNativeZoom: 18, opacity: 0.6
     }).addTo(map);
     L.control.scale({ metric: true, imperial: false, maxWidth: 150 }).addTo(map);
+    const lotLayer = L.layerGroup().addTo(map);
     const layer = L.layerGroup().addTo(map);
+    const LG_PARCELS = 'https://services3.arcgis.com/KQcdsE7S72bcD7R8/ArcGIS/rest/services/LG_Parcels_Clipped_public/FeatureServer/14/query';
+    const LG_BOX = L.latLngBounds([44.25, -76.6], [45.17, -75.3]);
+    let home = null;   // [lat, lng] of the address, for the yellow lot outline
+    let lotTimer = null, lotSeq = 0;
 
     const $ = (id) => document.getElementById(id);
     // A computer (no phone or tablet, no touch screen) has no texting app, so there
@@ -139,6 +149,56 @@
     const onComputer = !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1);
     $('desk-num').textContent = `${number.slice(0, 3)}-${number.slice(3, 6)}-${number.slice(6)}`;
     $('copy').addEventListener('click', copyMessage);
+
+    /** True when the point lies inside a GeoJSON ring of [lng, lat] pairs (ray casting). */
+    function inRing(lat, lng, ring) {
+      let inside = false;
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const [xi, yi] = ring[i], [xj, yj] = ring[j];
+        if ((yi > lat) !== (yj > lat) && lng < (xj - xi) * (lat - yi) / (yj - yi) + xi) inside = !inside;
+      }
+      return inside;
+    }
+
+    /** True when the point lies inside a GeoJSON Polygon or MultiPolygon (outer rings). */
+    function inGeom(lat, lng, g) {
+      const polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
+      return polys.some((poly) => poly[0] && inRing(lat, lng, poly[0]));
+    }
+
+    /**
+     * Draws the county lot lines for the current view when it is in Leeds and
+     * Grenville and zoomed in to 16 or closer; clears them otherwise. The lines
+     * do not take taps, so tapping inside a lot still drops a pin. Lot lines are
+     * an extra: if the county map does not answer, the page works without them.
+     */
+    async function drawLots() {
+      const b = map.getBounds();
+      if (map.getZoom() < 16 || !LG_BOX.intersects(b)) { lotLayer.clearLayers(); $('lots').hidden = true; return; }
+      const seq = ++lotSeq;
+      const q = new URLSearchParams({
+        geometry: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map((n) => n.toFixed(6)).join(','),
+        geometryType: 'esriGeometryEnvelope', inSR: '4326', outSR: '4326', spatialRel: 'esriSpatialRelIntersects',
+        outFields: 'OBJECTID', returnGeometry: 'true', geometryPrecision: '6', resultRecordCount: '600', f: 'geojson'
+      });
+      try {
+        const r = await fetch(LG_PARCELS + '?' + q);
+        const gj = await r.json();
+        if (seq !== lotSeq) return;
+        const feats = (gj.features || []).filter((f) => f.geometry);
+        const mine = (f) => !!home && inGeom(home[0], home[1], f.geometry);
+        lotLayer.clearLayers();
+        // Neighbours first, the yellow lot last so it sits on top.
+        feats.sort((a, c) => mine(a) - mine(c)).forEach((f) => {
+          L.geoJSON(f, {
+            interactive: false,
+            style: mine(f) ? { color: '#ffd400', weight: 4, opacity: 1, fill: false } : { color: '#ffffff', weight: 1.5, opacity: 0.85, fill: false }
+          }).addTo(lotLayer);
+        });
+        $('lots').hidden = !feats.length;
+      } catch (e) { /* no lot lines this time */ }
+    }
+    map.on('moveend', () => { clearTimeout(lotTimer); lotTimer = setTimeout(drawLots, 300); });
 
     /** Shows a short status line under the address box. */
     function say(text) { $('msg').textContent = text || ''; }
@@ -252,7 +312,8 @@
         const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ca&q=' + encodeURIComponent(q), { headers: { 'Accept-Language': 'en' } });
         const hits = await r.json();
         if (!hits.length) { say('Could not find that address. Try the road and town, or zoom the map to your place.'); return; }
-        map.setView([+hits[0].lat, +hits[0].lon], 18);
+        home = [+hits[0].lat, +hits[0].lon];
+        map.setView(home, 18);
         say('');
       } catch (e) {
         say('Map search is not working right now. Zoom the map to your place instead.');
@@ -295,6 +356,7 @@
       $('find').hidden = true;
       $('send').hidden = true;
       $('hint').textContent = 'Satellite imagery can be a few years old; confirm on the site visit.';
+      if (pins.length) home = [pins[0].lat, pins[0].lng];
       render();
       if (pins.length) map.fitBounds(L.latLngBounds(pins.map((p) => [p.lat, p.lng])).pad(0.6), { maxZoom: 18 });
     } else {
@@ -306,7 +368,7 @@
         if (inputs.length) inputs[inputs.length - 1].focus({ preventScroll: true });
       });
       const ll = (params.get('ll') || '').split(',').map(Number);
-      if (ll.length === 2 && ll.every(isFinite)) map.setView(ll, 18);
+      if (ll.length === 2 && ll.every(isFinite)) { home = ll; map.setView(ll, 18); }
       else if (address) findAddress(address);
       render();
     }
