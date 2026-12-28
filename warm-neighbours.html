@@ -84,9 +84,11 @@
     .hist .bar:hover, .hist .bar:focus { stroke: #1e1f1f; stroke-width: 1.5; }
     .bar-tip { position: absolute; z-index: 50; background: #1e1f1f; color: #fff; font-size: 14px; padding: 4px 8px; border-radius: 6px; pointer-events: none; white-space: nowrap; }
     .totals { margin: 0 0 16px; padding: 12px 16px; background: var(--green-light); border-radius: var(--radius); font-size: 16px; display: flex; flex-wrap: wrap; gap: 8px 24px; }
-    .no-wood { margin: 0 0 16px; padding: 16px; background: var(--green-light); border-radius: var(--radius); }
-    .no-wood p:first-child { margin-top: 0; }
-    .no-wood .desktop-number { margin-bottom: 0; }
+    .no-wood { margin: 0 0 16px; padding: 22px 22px 22px 20px; background: #fff4d6; border: 2px solid #e0a526; border-left-width: 8px; border-radius: var(--radius); box-shadow: 0 4px 14px rgba(122, 75, 0, .15); }
+    .no-wood h3 { margin: 0 0 8px; font-size: 24px; line-height: 1.25; color: #6b4200; }
+    .no-wood p { margin: 0 0 12px; font-size: 18px; color: #3d2a00; }
+    .no-wood .ask { font-weight: 700; color: #6b4200; margin-bottom: 14px; }
+    .no-wood .desktop-number { margin: 0; font-size: 22px; color: #6b4200; }
     .totals .t { display: flex; align-items: center; gap: 8px; }
     .impact { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; text-align: center; }
     .impact .num { font-size: 40px; font-weight: 800; color: var(--green-dark); line-height: 1.1; }
@@ -177,7 +179,9 @@
         <div class="totals" id="totals" aria-live="polite"></div>
         <div class="piles" id="piles"></div>
         <div class="no-wood" id="no-wood" hidden>
-          <p>No firewood is listed right now. New piles are added as we cut them, so check back soon. Need wood now, or have trees to donate? Text 613-209-4148.</p>
+          <h3>No firewood is listed right now</h3>
+          <p>New piles are added as we cut them, so check back soon.</p>
+          <p class="ask">Need wood now, or have trees to donate?</p>
           <a class="btn" href="sms:+16132094148?&amp;body=Hi%2C%20I%20saw%20the%20Warm%20Neighbours%20page.%20">Text us</a>
           <p class="desktop-number">Text 613-209-4148</p>
         </div>
