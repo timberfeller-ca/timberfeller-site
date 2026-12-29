@@ -31,7 +31,9 @@
     #map { flex: 1; min-height: 52vh; width: 100%; background: #1f2a24; }
     .panel { padding: 12px 0 20px; }
     .pins { list-style: none; margin: 0 0 12px; padding: 0; }
-    .pins li { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .pins li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .pins .coords { flex-basis: 100%; margin: -2px 0 0 38px; font-size: 14px; font-family: ui-monospace, Menlo, Consolas, monospace; color: var(--muted); }
+    .pins .coords a { color: inherit; }
     .pins .num { flex: none; width: 30px; height: 30px; border-radius: 50%; background: #e8590c; color: #fff; font-weight: 800; display: grid; place-items: center; font-size: 15px; }
     .pins input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid #b9c7bd; border-radius: 8px; }
     .pins .note { flex: 1; font-size: 16px; }
@@ -249,10 +251,21 @@
         }
       });
       $('pins').innerHTML = pins.map((p, i) => viewMode
-        ? `<li><span class="num">${i + 1}</span><span class="note">${esc(p.note || 'See note ' + (i + 1) + ' in the text')}</span></li>`
-        : `<li><span class="num">${i + 1}</span><input data-i="${i}" value="${esc(p.note)}" placeholder="Note, e.g. big ash leaning to garage" maxlength="80" aria-label="Note for tree ${i + 1}"><button type="button" data-del="${i}">Remove</button></li>`
+        ? `<li><span class="num">${i + 1}</span><span class="note">${esc(p.note || 'See note ' + (i + 1) + ' in the text')}</span>${coords(p)}</li>`
+        : `<li><span class="num">${i + 1}</span><input data-i="${i}" value="${esc(p.note)}" placeholder="Note, e.g. big ash leaning to garage" maxlength="80" aria-label="Note for tree ${i + 1}"><button type="button" data-del="${i}">Remove</button>${coords(p)}</li>`
       ).join('');
       updateSend();
+    }
+
+    /**
+     * The line under each pin showing its spot as "lat, lng" (5 decimals, about
+     * 1 m), so Trevor can screenshot the list and read the coordinates for a
+     * quote. It links to the read-only view of that one pin, in a new tab.
+     */
+    function coords(p) {
+      const ll = `${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}`;
+      const href = location.origin + location.pathname + '#' + p.lat.toFixed(5) + '_' + p.lng.toFixed(5);
+      return `<span class="coords"><a href="${href}" target="_blank" rel="noopener">${ll}</a></span>`;
     }
 
     /** Encodes the pins for a URL: lat,lng,note joined by "|". */
